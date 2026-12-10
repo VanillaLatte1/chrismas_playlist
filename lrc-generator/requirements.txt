@@ -1,0 +1,21 @@
+# Python 3.11 / 3.12. WhisperX is intentionally isolated; see README.
+faster-whisper==1.2.1
+# CTranslate2 4.6 imports pkg_resources, removed in setuptools 81+.
+setuptools==80.9.0
+ctranslate2==4.6.0
+# faster-whisper 1.2.1 passes metadata_errors to av.open; PyAV 19 removed it.
+av==16.0.1
+demucs==4.1.0; sys_platform != 'darwin' or platform_machine != 'x86_64'
+# sphn (Demucs 4.1 audio I/O) has no Intel Mac wheels; use the torchaudio release.
+demucs==4.0.1; sys_platform == 'darwin' and platform_machine == 'x86_64'
+torchaudio==2.2.2; sys_platform == 'darwin' and platform_machine == 'x86_64'
+soundfile==0.13.1; sys_platform == 'darwin' and platform_machine == 'x86_64'
+torch==2.8.0; sys_platform != 'darwin' or platform_machine != 'x86_64'
+torch==2.2.2; sys_platform == 'darwin' and platform_machine == 'x86_64'
+numpy==2.2.6; sys_platform != 'darwin' or platform_machine != 'x86_64'
+numpy==1.26.4; sys_platform == 'darwin' and platform_machine == 'x86_64'
+streamlit==1.68.0
+yt-dlp[default]==2026.12.6
+rapidfuzz==3.14.3
+filelock==3.20.0
+psutil==7.1.3

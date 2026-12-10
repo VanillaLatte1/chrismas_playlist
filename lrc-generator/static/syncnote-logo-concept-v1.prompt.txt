@@ -1,0 +1,16 @@
+Tool: Built-in image_gen (no CLI or external API key).
+Deliverable: syncnote-logo-concept-v1.png, transparent PNG design concept.
+The Korean lettering is generated artwork inspired by a friendly gothic sans-serif; it is not an exact font-file typesetting.
+
+Initial prompt:
+Use case: logo-brand.
+Create ONE refined, original logo for a Korean audio-and-lyrics timing application named exactly "싱크노트".
+Deliverable: a standalone, production-minded horizontal logo lockup on a truly transparent background, with one distinctive compact symbol on the left and the Korean wordmark on the right. High resolution, approximately 3:1 overall canvas. Only one logo, not a presentation sheet, no mockup.
+Meaning: music and lyric lines finding the same moment. Build a simple, memorable geometric symbol that subtly combines a musical note, two short lyric/timeline strokes, and an alignment cue into a single coherent mark. Favor a clear clever silhouette over a pile of icons. It should remain recognizable at 24px.
+Typography: the exact four Korean syllables "싱크노트", correctly spelled and beautifully spaced on a single baseline. A warm, slightly humanist Korean gothic sans-serif in bold, with the friendly distinctive character of Busan Dandi Gothic. Carefully balanced visual weight between symbol and wordmark. No English subtitle or tagline.
+Palette: a single rich warm raspberry-coral, approximately #D1495B, for both symbol and letters, chosen to work on both the app's warm near-black background and a white background. Flat solid shapes, crisp edges, generous counters, restrained professional app branding.
+Composition: compact and optically balanced horizontal lockup, symbol about the height of the wordmark, a comfortable gap, centered within the canvas with modest clear margins. No excessive blank space.
+Avoid: gradients, shadows, 3D, glowing effects, textures, border, background rectangle, musical staff clutter, headphones, microphone, play-button triangle, generic Spotify waves, Christmas imagery, watermarks, extra labels. Preserve genuine alpha transparency; do not draw a checkerboard.
+
+Final refinement prompt:
+Refine this logo into a clean, professional flat logo asset. Preserve the existing overall design: the musical-note and lyric-alignment symbol at the left, the exact Korean wordmark "싱크노트" at the right, the horizontal composition, proportions, and spacing. Make only this quality refinement: remove ALL stray pixels, scattered specks, edge residue, irregular outlines, subtle texture, and gradients. Every symbol and letter must have smooth, precise, continuous edges and one completely solid uniform fill color #D1495B, including all interior areas. Keep interior counters and the empty canvas truly transparent. No shadows, no highlights, no outlines, no added elements, no mockup, no text changes. Preserve true alpha transparency. The result should look like a crisply rasterized vector logo.

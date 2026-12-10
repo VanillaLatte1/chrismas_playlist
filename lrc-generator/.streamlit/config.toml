@@ -1,0 +1,29 @@
+[server]
+enableStaticServing = true
+
+[theme]
+font = "Busan Dandi Gothic"
+headingFont = "Busan Dandi Gothic"
+codeFont = "Busan Dandi Gothic"
+
+[[theme.fontFaces]]
+family = "Busan Dandi Gothic"
+url = "app/static/fonts/BusanDandiGothic-Medium.ttf"
+weight = "400 500"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Busan Dandi Gothic"
+url = "app/static/fonts/BusanDandiGothic-Bold.ttf"
+weight = "600 900"
+style = "normal"
+
+[theme.light]
+font = "Busan Dandi Gothic"
+headingFont = "Busan Dandi Gothic"
+codeFont = "Busan Dandi Gothic"
+
+[theme.dark]
+font = "Busan Dandi Gothic"
+headingFont = "Busan Dandi Gothic"
+codeFont = "Busan Dandi Gothic"

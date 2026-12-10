@@ -1,0 +1,9 @@
+# Install in a SEPARATE .venv-whisperx, Windows or Apple Silicon.
+# Intel macOS: use the base faster-whisper fallback.
+whisperx==3.8.6
+torch==2.8.0
+torchaudio==2.8.0
+torchvision==0.23.0
+numpy==2.2.6
+transformers==4.57.3
+av==16.0.1

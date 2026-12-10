@@ -1,0 +1,42 @@
+# Local dependencies, caches and machine-specific state
+node_modules/
+/user-songs/
+dist/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Secrets and browser/session exports
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cookies*.txt
+credentials*.json
+
+# Local analysis screenshots and diagnostic reports
+/lrc-generator/validation/
+
+# Event material stays in a separate private repository
+/event.json
+/event-assets/
+/audio/
+/lyrics*.lrc
+/editable-results/
+/covers/*
+!/covers/placeholder.svg
+/lrc-generator/output/*
+!/lrc-generator/output/.gitkeep
+/lrc-generator/lyrics.txt
+/_event/

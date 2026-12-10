@@ -1,0 +1,69 @@
+name: Deploy event to GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      assets_ref:
+        description: 'Event assets commit SHA (empty = configured EVENT_ASSETS_REF)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify playback and export behavior
+        run: node --test tests/*.test.mjs
+      - name: Check event configuration
+        env:
+          ASSETS_REPOSITORY: ${{ vars.EVENT_ASSETS_REPOSITORY }}
+          ASSETS_REF: ${{ inputs.assets_ref || vars.EVENT_ASSETS_REF }}
+        run: |
+          test -n "$ASSETS_REPOSITORY"
+          [[ "$ASSETS_REF" =~ ^[a-f0-9]{40}$ ]]
+      - name: Read private event assets
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ vars.EVENT_ASSETS_REPOSITORY }}
+          ref: ${{ inputs.assets_ref || vars.EVENT_ASSETS_REF }}
+          ssh-key: ${{ secrets.EVENT_ASSETS_SSH_KEY }}
+          persist-credentials: false
+          path: _event
+      - name: Verify prepared event
+        run: node scripts/verify-event.mjs _event
+      - name: Export playback assets
+        run: node scripts/export-site.mjs dist/site _event
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish radio
+        id: deployment
+        uses: actions/deploy-pages@v4

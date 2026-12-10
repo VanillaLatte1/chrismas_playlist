@@ -1,0 +1,55 @@
+<section class="sync-player" aria-label="가사 싱크 플레이어" tabindex="0">
+  <div class="playback-controls">
+  <div class="player-heading">
+    <strong>음원과 가사 함께 보기</strong>
+    <output class="clock" aria-label="현재 재생 시간">00:00.00 / --:--</output>
+  </div>
+  <audio controls preload="metadata" aria-label="원본 음원"></audio>
+  <div class="transport">
+    <button type="button" class="toggle primary">재생</button>
+    <button type="button" class="previous">이전 가사</button>
+    <button type="button" class="replay">현재 가사 1초 전</button>
+    <button type="button" class="next">다음 가사</button>
+    <label class="speed-label">재생 속도
+      <select class="speed" aria-label="재생 속도">
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="1.75">1.75×</option>
+      </select>
+    </label>
+  </div>
+  </div>
+  <div class="tap-panel" aria-label="일괄 탭 싱크">
+    <div class="player-heading">
+      <strong>일괄 탭 싱크</strong>
+      <span class="tap-progress" aria-live="polite"></span>
+    </div>
+    <p class="tap-help">미확정 가사의 첫 음절이 들릴 때 <kbd>Space</kbd>를 누르세요. 다음 미확정 줄로 이어집니다. 확정된 가사는 유지됩니다.</p>
+    <div class="tap-controls">
+      <button type="button" class="tap-mode">일괄 기록 시작</button>
+      <button type="button" class="tap-record primary" disabled>시작점 기록 · Space</button>
+      <button type="button" class="tap-undo" disabled>마지막 입력 취소</button>
+      <button type="button" class="tap-seek" disabled>확인 구간부터 재생</button>
+      <button type="button" class="tap-skip" disabled>이 줄은 나중에</button>
+      <button type="button" class="tap-save primary" disabled>기록 일괄 저장</button>
+    </div>
+    <p class="tap-message" role="status" aria-live="polite"></p>
+    <p class="help"><kbd>Esc</kbd> 일시정지 · <kbd>Backspace</kbd> 마지막 입력 취소. 미확정·기록한 줄을 클릭하면 그 줄을 다시 선택합니다. 기록은 저장 전까지 이 탭에 임시 보관됩니다.</p>
+  </div>
+  <p class="player-error" role="alert" hidden></p>
+  <div class="current-card" aria-live="polite" aria-atomic="true">
+    <div class="line-position">재생 준비</div>
+    <div class="previous-text"></div>
+    <div class="current-text" data-testid="current-lyric">전주 · 가사를 기다리는 중</div>
+    <div class="next-text"></div>
+  </div>
+  <div class="list-heading">
+    <span class="line-count"></span>
+    <label><input class="follow" type="checkbox" checked> 현재 가사 자동 스크롤</label>
+  </div>
+  <div class="lyric-list" role="group" tabindex="0" aria-label="전체 가사 — 클릭하여 해당 시간부터 재생"></div>
+  <p class="help">가사를 클릭하면 해당 시작 시간부터 재생합니다. 시작점을 다시 들으려면 ‘현재 가사 1초 전’을 누르세요.</p>
+  <p class="help">가사 옆 ‘수정’을 누르면 시작 시간을 바꾸고 바로 저장할 수 있습니다. ‘현재 재생 시간’으로 시작점을 가져올 수도 있습니다.</p>
+</section>

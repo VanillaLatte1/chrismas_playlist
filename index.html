@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="ko" data-font="pretendard" data-theme="holly">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Music Room · 플레이리스트</title>
+  <style>
+    @font-face{font-family:"Pretendard";src:url('./fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+    :root{--radio-font:"Pretendard","Malgun Gothic",sans-serif}
+    :root[data-font="levelup"]{--radio-font:"Radio LevelUp","Pretendard",sans-serif}
+    :root[data-font="heejoy"]{--radio-font:"Radio HEEJOY","Pretendard",sans-serif}
+    :root[data-font="busan"]{--radio-font:"Radio Busan Dandi","Pretendard",sans-serif}
+    .brand{border:0;padding:0;background:transparent;font:inherit;letter-spacing:inherit;text-align:left;user-select:none}
+    .font-dialog{color-scheme:light;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:auto;padding:26px;border:1px solid #d9bb7b66;border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 24px 90px #0006;font-family:"Pretendard",sans-serif}
+    .font-dialog::backdrop{background:#071b15aa;backdrop-filter:blur(5px)}
+    .lyric-lead-settings{display:grid;gap:12px;padding:16px;border:1px solid #20352d26;border-radius:12px}.lyric-lead-settings label{font-size:13px;font-weight:600}.lyric-lead-settings select{width:100%;min-width:0;padding:12px;border:1px solid #20352d40;border-radius:8px;background:#fffaf0;color:var(--ink);font:inherit;font-size:14px}.lyric-lead-settings select:focus-visible{outline:2px solid var(--pine);outline-offset:3px}.lyric-lead-controls{display:flex;align-items:center;gap:8px}.lyric-lead-controls button{width:44px;height:44px;border:1px solid #20352d40;border-radius:50%;background:transparent;color:var(--ink);font-size:22px;flex-shrink:0}.lyric-lead-controls input{min-width:0;width:100px;flex:1;max-width:160px;padding:10px 8px;text-align:center;border:1px solid #20352d40;border-radius:8px;background:#fffaf0;color:var(--ink);font-variant-numeric:tabular-nums}.lyric-lead-unit{font-size:13px}.lyric-lead-actions{display:flex;flex-wrap:wrap;gap:8px}.lyric-lead-actions button{padding:10px 14px;border:1px solid #20352d40;border-radius:999px;background:transparent;color:var(--ink);font-size:12px}.lyric-lead-actions .lyric-lead-save{background:var(--pine);border-color:var(--pine);color:var(--paper)}.lyric-lead-settings .theme-hint{margin:0;line-height:1.6}
+    .font-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}.font-dialog h2{font-size:21px;margin:0}.font-dialog-close{width:32px;height:32px;border:0;background:transparent;border-radius:50%;font-size:25px;color:var(--ink)}
+    .font-options{border:0;padding:0;margin:0;display:grid;gap:10px}.font-option{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;padding:15px;border:1px solid #20352d26;border-radius:12px;cursor:pointer}.font-option:has(input:checked){border-color:var(--pine);background:#183b300b}.font-option input{margin:0;accent-color:var(--pine)}.font-option-name{font-size:14px;font-weight:600}.font-availability{font-size:11px;color:#73806d}.font-preview{grid-column:2 / -1;margin:3px 0 0;font-size:20px;line-height:1.6;overflow-wrap:anywhere;word-break:keep-all}.font-preview[hidden]{display:none}
+    .font-dialog-status{font-size:12px;line-height:1.6;color:var(--red);margin:16px 0 0}.font-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}.font-dialog-actions button{border:1px solid #20352d26;border-radius:999px;padding:11px 20px;background:transparent;color:var(--ink);font-size:13px}.font-dialog-actions .font-apply{background:var(--pine);border-color:var(--pine);color:var(--paper)}
+    :root{color-scheme:dark;--night:#10241e;--pine:#183b30;--pine-light:#244c3e;--paper:#fbf6e9;--ink:#20352d;--gold:#d9bb7b;--red:#a34d43;--lyric-size:clamp(26px,min(2.6vw,4.8vh),64px);--page-gutter:clamp(18px,3vw,96px);--page-space:clamp(16px,2.5vh,36px)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--radio-page-background,radial-gradient(ellipse at 12% 14%,#345442 0,transparent 48%),radial-gradient(ellipse at 85% 90%,#223e30 0,transparent 48%),var(--night));color:var(--paper);font-family:var(--radio-font)}
+    button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:5px}button:disabled{cursor:default;opacity:.45}.wrap{width:calc(100% - var(--page-gutter)*2);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;margin:0 auto;padding:var(--page-space) 0}
+    .top{display:flex;flex-shrink:0;justify-content:space-between;align-items:center;gap:20px;padding-bottom:clamp(14px,1.8vh,24px);border-bottom:1px solid #fbf6e925;font-size:clamp(11px,.75vw,15px);letter-spacing:.15em;color:#d7dfd5}.brand{color:var(--gold);font-weight:700}.date{letter-spacing:.08em}
+    .layout{display:grid;flex:1;grid-template-columns:clamp(260px,22vw,480px) minmax(0,1fr);gap:clamp(20px,2vw,48px);align-items:stretch;margin-top:clamp(20px,2.5vh,36px)}.playlist-panel{min-width:0}.intro{padding:6px 0 clamp(20px,2.5vh,36px)}.eyebrow{margin:0 0 12px;color:#e6e8d8;font:italic clamp(20px,1.3vw,28px)/1.35 Georgia,"Times New Roman",serif}.intro h1{font:400 clamp(44px,min(3.5vw,6.5vh),72px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.035em;color:var(--gold);margin:0}.intro .description{font-size:clamp(12px,.85vw,17px);line-height:1.7;color:#c3cfc4;margin:17px 0 0;word-break:keep-all}
+    .list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;padding:0 4px}.list-head h2{font-size:12px;font-weight:400;margin:0;color:#e0e5d8}.list-head span{font-size:10px;letter-spacing:.1em;color:#a8b8a9}.tracks{list-style:none;padding:0;margin:0;display:grid;gap:6px}.track{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--paper);transition:background .18s,border-color .18s}.track:hover{background:#fbf6e90a}.track[aria-pressed="true"]{background:#fbf6e916;border-color:#d9bb7b55;box-shadow:inset 3px 0 var(--gold)}.track-number{font-size:10px;font-variant-numeric:tabular-nums;color:#bcc8b9;flex:0 0 14px}.track-art{width:40px;height:40px;object-fit:cover;border-radius:7px;background:#365341;flex-shrink:0}.track-copy{min-width:0;flex:1}.track-name{display:block;font-size:15px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}.track-note{display:block;font-size:11px;line-height:1.5;color:#b4c1b0;margin-top:4px}.track-current{font-size:10px;line-height:1.4;color:var(--gold);white-space:nowrap;flex-shrink:0}.track.pending{min-height:59px;padding-top:9px;padding-bottom:9px}.pending .track-name{font-size:12px;font-weight:400;color:#c4cebd}.pending .track-note{font-size:10px;color:#97a993}.pending .track-number{color:#91a38f}.track-placeholder{display:grid;place-items:center;width:36px;height:36px;border:1px solid #fbf6e91a;border-radius:7px;color:#a5b497;font:18px Georgia,serif;flex-shrink:0}
+    .player-panel{--player-text:#fffaf0;--player-muted:#c3d2c6;--player-track:#fbf6e933;--player-surface:var(--radio-player-color,#16372c);min-width:0;border-radius:20px;padding:20px 24px 24px;background:var(--radio-player-background,linear-gradient(145deg,#183b30,#102c23));color:var(--player-text);box-shadow:0 28px 70px #0003,inset 0 0 0 1px #fbf6e91a}.video-head{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:14px}.video-label{font-size:10px;letter-spacing:.13em;color:var(--player-muted);text-transform:uppercase}.external{color:var(--player-muted);font-size:10px;text-underline-offset:4px;white-space:nowrap}
+    .now-playing{display:flex;flex-direction:column;min-width:0}.album-cover{display:block;align-self:center;width:128px;height:128px;max-width:100%;object-fit:contain;border-radius:12px;margin:10px auto 8px;background:var(--player-surface);box-shadow:0 12px 28px #0004}
+    .song-heading{text-align:center;padding:12px 0 0}.song-heading h2{font-size:clamp(26px,2.1vw,30px);line-height:1.35;letter-spacing:-.035em;font-weight:600;margin:0;overflow-wrap:anywhere}.video-artist{font-size:12px;color:var(--player-muted);margin:8px 0 0}.lyrics-status{font-size:12px;line-height:1.5;color:#f4b4a4;margin:12px 0 0}.lyric-stage{display:grid;grid-template-rows:minmax(1.6em,auto) minmax(1.92em,auto) minmax(1.6em,auto);align-content:center;gap:0;--lyric-gap:12px;padding:24px 0;text-align:center;font-size:var(--lyric-size)}.lyric-stage p{margin:0;color:var(--radio-lyric-color,var(--player-text));overflow-wrap:anywhere;word-break:keep-all;line-height:1.6}.lyric-prev,.lyric-next{font-size:var(--lyric-size);font-weight:400;opacity:.5}.lyric-current{font-size:calc(var(--lyric-size)*1.2);font-weight:700;letter-spacing:-.025em;opacity:1}
+    
+    .seek{--seek-progress:0%;display:block;width:100%;height:24px;margin:0;padding:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;border:0;border-radius:999px}
+    .seek::-webkit-slider-runnable-track{height:3px;border:0;border-radius:999px;background:linear-gradient(to right,var(--gold) 0%,var(--gold) var(--seek-progress),var(--player-track) var(--seek-progress),var(--player-track) 100%)}
+    .seek::-moz-range-track{height:3px;border:0;border-radius:999px;background:var(--player-track)}.seek::-moz-range-progress{height:3px;border:0;border-radius:999px;background:var(--gold)}
+    .seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:10px;height:10px;margin-top:-3.5px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--player-surface);transition:box-shadow .18s,background .18s}
+    .seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--player-surface);transition:box-shadow .18s,background .18s}
+    .seek:hover::-webkit-slider-thumb,.seek:active::-webkit-slider-thumb{background:var(--player-text);box-shadow:0 0 0 5px #d9bb7b22}
+    .seek:hover::-moz-range-thumb,.seek:active::-moz-range-thumb{background:var(--player-text);box-shadow:0 0 0 5px #d9bb7b22}
+    .seek:focus-visible{outline:none}.seek:focus-visible::-webkit-slider-thumb{outline:2px solid var(--gold);outline-offset:4px;box-shadow:none}.seek:focus-visible::-moz-range-thumb{outline:2px solid var(--gold);outline-offset:4px;box-shadow:none}
+    @media(prefers-reduced-motion:reduce){.seek::-webkit-slider-thumb{transition:none}.seek::-moz-range-thumb{transition:none}}
+    .times{display:flex;justify-content:space-between;font-size:10px;font-variant-numeric:tabular-nums;color:var(--player-muted);margin-top:5px}
+    .transport{display:grid;grid-template-columns:48px 48px 68px 48px;align-items:center;justify-content:center;gap:clamp(12px,2vw,28px);width:fit-content;margin:24px auto 2px}
+    .transport button{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;color:var(--player-text);background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .18s,box-shadow .18s,transform .18s}
+    .transport button:hover{background:#fbf6e912;transform:translateY(-1px)}.transport button:active{transform:scale(.94)}.transport button:focus-visible{outline-color:var(--gold)}
+    .transport .play-primary{width:68px;height:68px;background:var(--paper);color:var(--pine);border:1px solid #ffffff40;box-shadow:0 8px 18px #0003,inset 0 1px 0 #ffffff80}
+    .transport .play-primary::before{content:"";position:absolute;inset:-6px;border:1px solid #d9bb7b66;border-radius:50%;pointer-events:none;transition:border-color .18s}
+    .transport .play-primary:hover{background:#fff;box-shadow:0 10px 24px #0004,inset 0 1px 0 #ffffff80}.transport .play-primary:hover::before{border-color:var(--gold)}
+    .transport svg{width:25px;height:25px;fill:currentColor;pointer-events:none}.transport .play-primary svg{width:29px;height:29px}.transport .play-icon{transform:translateX(1px)}.transport .pause-icon{display:none}
+    #playButton[data-state="playing"] .play-icon{display:none}#playButton[data-state="playing"] .pause-icon{display:block}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .foot{display:flex;flex-shrink:0;justify-content:flex-end;gap:20px;margin-top:clamp(14px,1.8vh,24px);color:#a6b7a5;font-size:10px;line-height:1.6}.foot span:last-child{text-align:right}
+    .player-panel{display:flex;flex-direction:column;padding:clamp(18px,2.3vh,32px) clamp(20px,2.2vw,56px)}
+    .now-playing,.video-head,.seek-wrap,.transport{flex-shrink:0}
+    .album-cover{width:clamp(96px,min(10vw,15vh),220px);height:auto;aspect-ratio:1}
+    .song-heading h2{font-size:clamp(26px,min(2vw,3.8vh),44px)}
+    .video-artist{font-size:clamp(12px,.85vw,18px)}
+    /* Keep scaled lyric rows from widening the player while allowing vertical motion. */
+    .lyric-stage{flex:1 0 auto;overflow-x:clip;grid-template-rows:minmax(0,1fr) minmax(1.6em,auto) minmax(1.92em,auto) minmax(1.6em,auto) minmax(0,1fr);--lyric-gap:clamp(10px,1.5vh,20px);padding:clamp(18px,2.5vh,36px) 0}
+    .lyric-stage::before,.lyric-stage::after{content:"";min-height:0;pointer-events:none}
+    .lyric-stage .lyric-current{margin:var(--lyric-gap) 0}
+    .lyric-stage p[data-instrumental="true"]{font-size:calc(var(--lyric-size)*.7);align-self:center}
+    .lyric-stage .lyric-current[data-instrumental="true"]{font-size:calc(var(--lyric-size)*.84)}
+    .list-head h2{font-size:clamp(12px,.85vw,16px)}.list-head span,.track-number,.track-current{font-size:clamp(10px,.7vw,13px)}
+    .track{padding:clamp(10px,1.4vh,18px) clamp(10px,1vw,18px);gap:clamp(10px,.8vw,16px)}.track-art{width:clamp(40px,3vw,64px);height:auto;aspect-ratio:1}.track-name{font-size:clamp(15px,1vw,21px)}.track-note{font-size:clamp(11px,.75vw,15px)}
+    .track.pending{min-height:clamp(50px,6.5vh,86px);padding-top:clamp(6px,.8vh,9px);padding-bottom:clamp(6px,.8vh,9px)}.pending .track-name{font-size:clamp(12px,min(.85vw,1.65vh),17px)}.pending .track-note{font-size:clamp(10px,min(.7vw,1.4vh),13px)}
+    @media(min-width:981px) and (max-height:800px){
+      :root{--lyric-size:clamp(22px,min(2.5vw,4vh),30px)}
+      .intro{padding-bottom:16px}.intro h1{font-size:clamp(40px,3.5vw,56px)}.intro .description{margin-top:12px}
+      .track{padding-top:8px;padding-bottom:8px}.track-art{width:40px}.track-note{margin-top:2px}.track.pending{min-height:48px;padding-top:6px;padding-bottom:6px}
+      .album-cover{width:clamp(64px,11vh,88px);margin-top:0;margin-bottom:6px}.song-heading{padding-top:8px}.song-heading h2{font-size:clamp(24px,2.1vw,30px)}
+      .lyric-stage{--lyric-gap:8px;padding:16px 0}.transport{margin-top:18px}
+    }
+    @media(max-width:980px){:root{--lyric-size:clamp(22px,3.8vw,32px);--page-gutter:18px;--page-space:20px}.album-cover{width:104px;height:104px;margin-top:10px;margin-bottom:8px}.layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px;margin-top:20px}.intro{padding-bottom:18px}.intro h1{font-size:42px}.intro .description{margin-top:10px}.tracks{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.track{height:100%;padding:10px;gap:8px}.track-number{flex-basis:14px}.track-art{width:36px;height:36px}.track-name{font-size:13px}.track-current{display:none}.tracks .pending{display:none}.player-panel{padding:18px 20px 22px}.song-heading{padding-top:12px}.lyric-stage{padding:20px 0;--lyric-gap:12px}.foot{margin-top:16px}}
+    @media(max-width:640px){.tracks{grid-template-columns:minmax(0,1fr)}.track-current{display:block}.track-art{width:40px;height:40px}.track-name{font-size:14px}.intro{padding-bottom:14px}.eyebrow{font-size:18px;margin-bottom:8px}.intro h1{font-size:36px}.intro .description{margin-top:8px}.list-head{margin-bottom:10px}.song-heading h2{font-size:26px}}
+    @media(max-width:430px){:root{--page-gutter:12px;--page-space:16px}.top{font-size:9px;gap:10px}.date{letter-spacing:0}.player-panel{padding:15px 14px 20px;border-radius:16px}.transport{gap:12px}.foot{display:block}.foot span{display:block}.foot span:last-child{text-align:left;margin-top:4px}}
+    .player-actions{display:flex;align-items:center;gap:18px;margin-left:auto}.video-head{min-height:44px;padding-right:48px}.screen-toggle{position:absolute;top:16px;right:16px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid #fbf6e933;border-radius:50%;background:transparent;color:var(--player-text)}.screen-toggle:hover{background:#fbf6e912}.screen-toggle:focus-visible{outline-color:var(--gold)}.screen-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.screen-close-icon{display:none}
+    :root.singing-mode{--lyric-size:clamp(33.6px,min(4.8vw,7.2vh),76.8px);--singing-frame:clamp(12px,min(2vw,2.5vh),36px);overflow:hidden;background:var(--radio-page-background)}
+    .singing-mode body{overflow:hidden}.singing-mode .top,.singing-mode .playlist-panel,.singing-mode .video-label,.singing-mode .external,.singing-mode .foot{display:none}
+    .singing-mode .wrap{width:100%;padding:0}.singing-mode .layout{display:block;margin:0}
+    .singing-mode .player-panel{position:fixed;inset:var(--singing-frame);z-index:10;width:auto;height:calc(100vh - var(--singing-frame)*2);height:calc(100dvh - var(--singing-frame)*2);overflow-y:auto;border-radius:clamp(16px,2vw,28px);box-shadow:0 16px 48px #0003,inset 0 0 0 1px #fbf6e91a;padding:clamp(16px,3vh,36px) clamp(20px,5vw,96px);display:flex;flex-direction:column}
+    .singing-mode .video-head{display:none}
+    .singing-mode .screen-toggle{position:fixed;top:calc(var(--singing-frame) + 12px);right:calc(var(--singing-frame) + 12px)}.singing-mode .screen-open-icon{display:none}.singing-mode .screen-close-icon{display:block}
+    .singing-mode .now-playing{flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;gap:0;margin-top:4px}.singing-mode .album-cover{flex-shrink:0;width:clamp(76.8px,12vh,134.4px);height:clamp(76.8px,12vh,134.4px);margin:0 auto 12px;border-radius:10px;box-shadow:0 6px 18px #10241e20}.singing-mode .song-heading{min-width:0;padding:0;text-align:center}.singing-mode .song-heading h2{font-size:clamp(33.6px,3.36vw,52.8px)}.singing-mode .video-artist{display:block;font-size:clamp(18px,1.6vw,24px)}.singing-mode .lyrics-status{font-size:14.4px}
+    .singing-mode .lyric-stage{flex:1 0 auto;width:100%;max-width:1800px;margin:0 auto;--lyric-gap:clamp(16px,3vh,32px);padding:clamp(20px,3vh,36px) 0}
+    .singing-mode .seek-wrap{flex-shrink:0;width:min(720px,100%);margin:0 auto}.singing-mode .times{font-size:12px}.singing-mode .transport{flex-shrink:0;margin:18px auto 6px;grid-template-columns:48px 48px 56px 48px;gap:clamp(12px,2vw,24px)}.singing-mode .transport .play-primary{width:56px;height:56px}
+    @media(max-height:600px){:root.singing-mode{--lyric-size:clamp(24px,min(4.2vw,6vh),38.4px)}.singing-mode .player-panel{padding:12px 24px}.singing-mode .video-head{margin:0}.singing-mode .album-cover{width:57.6px;height:57.6px;margin-bottom:8px}.singing-mode .song-heading{padding:0}.singing-mode .song-heading h2{font-size:28.8px}.singing-mode .lyric-stage{--lyric-gap:8px;padding:14px 0}.singing-mode .transport{margin:10px auto 4px}}
+    @media(max-width:430px){.player-actions{gap:10px}.screen-toggle{top:12px;right:12px}.video-label{letter-spacing:.04em}.singing-mode .player-panel{padding-left:20px;padding-right:20px}}
+    .snow-field{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;user-select:none;--snow-color:#fff}
+    .snow-field[hidden]{display:none}.wrap{position:relative;z-index:1}.player-panel{position:relative;isolation:isolate}.snow-player{position:absolute;border-radius:inherit;--snow-color:#fff}
+    .player-panel>.video-head,.player-panel>.now-playing,.player-panel>.lyric-stage,.player-panel>.seek-wrap,.player-panel>.transport{position:relative;z-index:1}
+    .snowflake{position:absolute;inset:0 auto 0 var(--snow-left);width:var(--snow-size);animation:snow-fall var(--snow-duration) var(--snow-delay) linear infinite}
+    .snowflake::after{content:"";position:absolute;top:50%;left:0;width:var(--snow-size);height:calc(var(--snow-size)*var(--snow-aspect));border-radius:45% 55% 52% 48%;background:var(--snow-color);box-shadow:none;filter:blur(var(--snow-blur));opacity:var(--snow-alpha);animation:snow-sway var(--snow-sway-duration) var(--snow-sway-delay) ease-in-out infinite alternate}
+    @keyframes snow-fall{from{transform:translate3d(0,-55%,0)}to{transform:translate3d(0,55%,0)}}
+    @keyframes snow-sway{from{transform:translate3d(calc(var(--snow-drift)*-1),0,0)}to{transform:translate3d(var(--snow-drift),0,0)}}
+    :root[data-snow-paused="true"] .snowflake,:root[data-snow-paused="true"] .snowflake::after{animation-play-state:paused}.video-head{flex-wrap:wrap}.player-actions{gap:10px;margin-left:auto}
+    .admin-setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #20352d26;border-radius:12px;cursor:pointer}.admin-setting-name{display:block;font-size:14px;font-weight:600}.admin-setting-hint{display:block;margin-top:6px;font-size:12px;line-height:1.5;color:#73806d}.admin-switch-control{display:flex;align-items:center;gap:10px;flex-shrink:0}.admin-switch-state{font-size:12px;color:#73806d}.admin-switch{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:28px;margin:0;border:1px solid #183b3020;border-radius:999px;background:#d0d7cf;cursor:pointer;transition:background .18s}.admin-switch::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fffaf0;box-shadow:0 1px 3px #10241e33;transition:transform .18s}.admin-switch:checked{background:var(--pine)}.admin-switch:checked::before{transform:translateX(18px)}.admin-switch:focus-visible{outline-color:var(--pine);outline-offset:3px}.admin-switch:disabled{cursor:default;opacity:.45}.admin-section-title{font-size:14px;margin:24px 0 12px;font-weight:600}
+    :root[data-theme="holly"],.theme-preview[data-theme="holly"]{--radio-page-background:radial-gradient(ellipse at 12% 14%,#294c38 0,transparent 48%),radial-gradient(ellipse at 85% 90%,#193629 0,transparent 48%),#0d2119;--radio-player-background:linear-gradient(145deg,#702c2d,#481c22);--radio-player-color:#592327;--radio-lyric-color:#fff4df}
+    :root[data-theme="nordic"],.theme-preview[data-theme="nordic"]{--radio-page-background:radial-gradient(ellipse at 12% 14%,#fffdf7 0,transparent 65%),radial-gradient(ellipse at 85% 90%,#e3e6e0 0,transparent 60%),#f1eee5;--radio-player-background:linear-gradient(145deg,#9b2437,#651b2c);--radio-player-color:#7e2031;--radio-lyric-color:#fff9ef;--page-text:#49282e;--page-muted:#72595d;--page-accent:#91283c}
+    :root[data-theme="evergreen"],.theme-preview[data-theme="evergreen"]{--radio-page-background:radial-gradient(ellipse at 12% 14%,#f2dfad 0,transparent 65%),radial-gradient(ellipse at 85% 90%,#d3b36e 0,transparent 60%),#e2c98f;--radio-player-background:linear-gradient(145deg,#1b4b3b,#103529);--radio-player-color:#173f32;--radio-lyric-color:#fff1cc;--page-text:#263d30;--page-muted:#536049;--page-accent:#264d37}
+    :root[data-theme="rose"],.theme-preview[data-theme="rose"]{--radio-page-background:radial-gradient(ellipse at 12% 14%,#f7e2db 0,transparent 65%),radial-gradient(ellipse at 85% 90%,#dba9b1 0,transparent 60%),#ebc5c8;--radio-player-background:linear-gradient(145deg,#61243f,#3f1b30);--radio-player-color:#502036;--radio-lyric-color:#fff1e5;--page-text:#50243a;--page-muted:#765061;--page-accent:#752d4d}
+    /* Each atmosphere owns its outer ink independently of the player and admin dialog. */
+    :root[data-atmosphere] .top{color:var(--page-muted);border-bottom-color:color-mix(in srgb,var(--page-text) 18%,transparent)}
+    :root[data-atmosphere] :is(.brand,.intro h1,.track-current){color:var(--page-accent)}
+    :root[data-atmosphere] :is(.eyebrow,.list-head h2,.track){color:var(--page-text)}
+    :root[data-atmosphere] :is(.intro .description,.list-head span,.track-number,.track-note,.pending .track-name,.pending .track-note,.pending .track-number,.track-placeholder,.foot){color:var(--page-muted)}
+    :root[data-atmosphere] .track-placeholder{border-color:color-mix(in srgb,var(--page-text) 20%,transparent)}
+    :root[data-atmosphere] .track:hover{background:color-mix(in srgb,var(--page-text) 7%,transparent)}
+    :root[data-atmosphere] .track[aria-pressed="true"]{background:color-mix(in srgb,var(--page-text) 10%,transparent);border-color:color-mix(in srgb,var(--page-accent) 32%,transparent);box-shadow:inset 3px 0 var(--page-accent)}
+    :root[data-atmosphere] :is(.brand,.track):focus-visible{outline-color:var(--page-accent)}
+    .theme-hint{margin:0 0 12px;color:#5e6e5d;font-size:12px;line-height:1.6}.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}.theme-option{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid #20352d26;border-radius:12px;cursor:pointer}.theme-option:has(input:checked){border-color:var(--pine);background:#183b300b;box-shadow:inset 0 0 0 1px var(--pine)}.theme-option:has(input:focus-visible){outline:2px solid var(--pine);outline-offset:3px}.theme-preview{display:block;padding:8px 6px 8px 12px;border-radius:7px;background:var(--radio-page-background)}.theme-preview-panel{display:grid;justify-items:center;align-content:center;gap:5px;height:52px;padding:8px;border-radius:5px;background:var(--radio-player-background);box-shadow:0 0 0 1px #ffffff1f;color:var(--radio-lyric-color)}.theme-preview-panel::before,.theme-preview-panel::after{content:"";width:65%;height:3px;border-radius:9px;background:currentColor;opacity:.5}.theme-preview-panel b{font-size:10px;font-weight:600;white-space:nowrap}.theme-choice{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;word-break:keep-all}.theme-choice input{margin:0;accent-color:var(--pine);flex-shrink:0}.theme-description{display:block;margin-top:5px;font-size:10px;color:#5e6e5d;line-height:1.5;word-break:keep-all}.theme-storage-status{margin:12px 0 0;color:var(--red);font-size:12px;line-height:1.5}
+    .playback-options{display:grid;gap:10px;border:0;padding:0;margin:0}.playback-option{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #20352d26;border-radius:12px;cursor:pointer}.playback-option:has(input:checked){border-color:var(--pine);background:#183b300b}.playback-option input{margin:0;accent-color:var(--pine);flex-shrink:0}.playback-option input:focus-visible{outline-color:var(--pine)}
+    @media(max-width:500px){.theme-options{grid-template-columns:minmax(0,1fr)}.theme-option{grid-template-columns:96px minmax(0,1fr);gap:12px}.theme-description{font-size:11px}}
+    @media(max-width:600px){.snowflake:nth-child(n+33){display:none}.player-actions{gap:8px}.video-head{gap:8px}.admin-setting{gap:10px;padding:13px}.admin-switch-control{gap:7px}}
+    .tracks{max-height:max(240px,calc(100dvh - 320px));overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:#d9bb7b66 transparent}.tracks .pending{display:flex}.tracks:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:12px}
+    .playlist-order-hint,.playlist-order-status{font-size:11px;line-height:1.5;color:var(--page-muted,#a8b8a9);margin:0 4px 10px}.playlist-order-status{margin:8px 4px 0}.playlist-order-status:empty{display:none}
+    .playlist-item{display:flex;align-items:center;gap:4px;min-width:0;position:relative}.playlist-item .track{flex:1;min-width:0}.track-reorder{display:grid;place-items:center;flex:0 0 32px;width:32px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--page-muted,#a8b8a9);cursor:grab;touch-action:none}.track-reorder svg{width:14px;height:22px;fill:currentColor;pointer-events:none}.track-reorder:hover,.track-reorder:focus-visible{background:#fbf6e919;color:var(--page-accent,var(--gold))}.track-reorder:focus-visible{outline-color:var(--page-accent,var(--gold));outline-offset:0}.is-reordering{user-select:none}.is-reordering .track-reorder{cursor:grabbing}.playlist-item.is-dragging{opacity:.4}
+    .drop-before::before,.drop-after::after{content:"";position:absolute;z-index:2;left:0;right:0;height:3px;border-radius:3px;background:var(--page-accent,var(--gold));pointer-events:none}.drop-before::before{top:-4px}.drop-after::after{bottom:-4px}.drop-horizontal.drop-before::before,.drop-horizontal.drop-after::after{top:0;bottom:0;width:3px;height:auto}.drop-horizontal.drop-before::before{left:-4px;right:auto}.drop-horizontal.drop-after::after{right:-4px;left:auto}
+    .playlist-drag-ghost{position:fixed;top:0;left:0;z-index:1000;max-width:min(320px,calc(100vw - 16px));padding:12px 18px;border:1px solid var(--gold);border-radius:12px;background:var(--pine);color:var(--paper);font:600 14px/1.5 var(--radio-font);box-shadow:0 8px 24px #0005;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+    @media(max-width:1399px){.playlist-item .track-current{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}}
+    @media(max-width:980px){.tracks{max-height:300px}}
+    /* Fit the desktop shell to the viewport; only the song list owns overflow. */
+    @media(min-width:981px){
+      :root:not(.singing-mode) .wrap{height:100vh;height:100dvh;min-height:0}
+      :root:not(.singing-mode) .layout{min-height:0;grid-template-rows:minmax(0,1fr)}
+      :root:not(.singing-mode) .playlist-panel{display:flex;flex-direction:column;min-height:0}
+      .playlist-panel>.intro,.playlist-panel>.list-head,.playlist-panel>.playlist-order-status{flex-shrink:0}
+      :root:not(.singing-mode) .tracks{flex:1;min-height:0;max-height:none;align-content:start;grid-auto-rows:max-content}
+      :root:not(.singing-mode) .player-panel{min-height:0}
+      :root:not(.singing-mode) .lyric-stage{flex:1 1 0;min-height:0}
+    }
+    @media(min-width:981px) and (max-height:760px){
+      :root:not(.singing-mode) .now-playing{flex-direction:row;align-items:center;justify-content:center;gap:16px}
+      :root:not(.singing-mode) .album-cover{flex:0 0 auto;width:clamp(48px,10vh,72px);height:auto;margin:0}
+      :root:not(.singing-mode) .song-heading{padding:0;text-align:left;max-width:calc(100% - 88px)}
+      :root:not(.singing-mode) .song-heading h2{font-size:clamp(20px,2vw,28px)}
+      :root:not(.singing-mode) .video-artist{margin-top:5px}
+      :root:not(.singing-mode) .video-head{margin-bottom:8px}
+      :root:not(.singing-mode) .transport{margin-top:12px;grid-template-columns:48px 48px 56px 48px}
+      :root:not(.singing-mode) .transport .play-primary{width:56px;height:56px}
+    }
+    @media(prefers-reduced-motion:reduce){.snow-field{display:none}.snowflake,.snowflake::after{animation:none}}
+    .atmosphere-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0}
+    .atmosphere-option{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px;padding:12px;border:1px solid #20352d26;border-radius:12px;cursor:pointer;min-width:0}
+    .atmosphere-option:last-child{grid-column:1/-1}.atmosphere-option:has(input:checked){border-color:var(--pine);background:#183b300b;box-shadow:inset 0 0 0 1px var(--pine)}.atmosphere-option:has(input:focus-visible){outline:2px solid var(--pine);outline-offset:3px}
+    .atmosphere-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--radio-player-background);color:var(--radio-lyric-color);font-size:19px}
+    .theme-palette-section{margin-top:20px;padding:14px;border:1px solid #20352d26;border-radius:14px;background:#fffaf080}.theme-palette-section .admin-section-title,#themeSettingsPanel>.admin-section-title{margin-top:0}.theme-effects{margin-top:16px}
+    :root[data-atmosphere] body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--atmosphere-decoration,none)}
+    :root[data-atmosphere="cafe"]{--atmosphere-decoration:repeating-linear-gradient(0deg,#643d1d06 0 1px,transparent 1px 5px)}
+    :root[data-atmosphere="night"]{--atmosphere-decoration:radial-gradient(1px 1px at 25px 40px,#ffffff50 99%,transparent),radial-gradient(1px 1px at 120px 135px,#ffffff30 99%,transparent)}
+    :root[data-atmosphere="night"] body::before{background-size:193px 241px,277px 193px}
+    :root[data-atmosphere="forest"]{--atmosphere-decoration:radial-gradient(ellipse at 0 10%,#d5eac71c,transparent 50%),radial-gradient(ellipse at 100% 90%,#789f7420,transparent 55%)}
+    :root[data-atmosphere="minimal"] .player-panel{box-shadow:none;border:1px solid #ffffff20;border-radius:14px}
+    :root[data-atmosphere="minimal"] .intro h1{font-family:"Pretendard",sans-serif;font-weight:600;letter-spacing:-.04em}
+    :root[data-atmosphere="minimal"] .eyebrow{font-family:"Pretendard",sans-serif;font-style:normal}
+    @media(max-width:430px){.atmosphere-options{grid-template-columns:minmax(0,1fr)}.atmosphere-option:last-child{grid-column:auto}.theme-palette-section{padding:12px}.admin-tabs [role="tab"]{padding:8px 4px;font-size:13px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+    .admin-tabs{display:flex;gap:6px;border-bottom:1px solid #20352d26;margin-bottom:20px;padding-bottom:8px}.admin-tabs [role="tab"]{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:14px;font-weight:600}.admin-tabs [aria-selected="true"]{background:var(--pine);color:var(--paper)}.font-dialog [hidden]{display:none!important}.font-dialog :is(button,input,select):focus-visible{outline:2px solid var(--pine);outline-offset:3px}.song-form{display:grid;gap:10px;padding:16px;border:1px solid #20352d26;border-radius:12px}.song-form label{font-size:13px;font-weight:600}.song-form input{width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid #20352d40;border-radius:8px;background:#fffaf0;color:var(--ink);font-size:14px}.song-form input[type="file"]{font-size:12px}.song-form .theme-hint{margin:0 0 6px}.song-form .optional{font-size:11px;font-weight:400;color:#5e6e5d}.song-submit{justify-self:start;min-height:44px;padding:10px 20px;border:0;border-radius:999px;background:var(--pine);color:var(--paper);font-size:13px}.song-form .theme-storage-status{margin:0;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <div id="snowBackdrop" class="snow-field" aria-hidden="true" hidden></div>
+  <main class="wrap">
+    <header class="top"><button id="brandButton" class="brand" type="button" aria-label="THE CHRISTMAS ROOM" aria-haspopup="dialog" title="관리자 옵션 · 빠르게 세 번 연속 클릭">✦ THE CHRISTMAS ROOM</button><div id="roomDate" class="date">12월 24일 · EVE PLAYLIST</div></header>
+    <div class="layout">
+      <section id="playlistPanel" class="playlist-panel" aria-label="음악 플레이리스트">
+        <div class="intro"><p id="roomEyebrow" class="eyebrow">Merry Christmas</p><h1>PLAYLIST</h1><p id="roomDescription" class="description">우리에게 오신 예수님을 찬양하며, 성탄의 기쁨을 함께 나눠요.</p></div>
+        <div class="list-head" style="justify-content:flex-end"><span id="playlistCount">0 / 0 CONNECTED</span></div>
+        <p id="playlistOrderHint" class="sr-only">손잡이에서 위·아래 방향키로도 이동할 수 있어요.</p>
+        <ol id="playlist" class="tracks" tabindex="0" aria-label="전체 0곡 재생목록" aria-describedby="playlistOrderHint"></ol>
+        <p id="playlistOrderStatus" class="playlist-order-status sr-only" role="status" aria-live="polite"></p>
+      </section>
+      <section id="playerPanel" class="player-panel" tabindex="-1" aria-label="현재 곡과 가사 재생">
+        <div id="snowPlayer" class="snow-field snow-player" aria-hidden="true" hidden></div>
+        <button id="fullscreenButton" class="screen-toggle" type="button" aria-label="전체화면 가사 보기" aria-pressed="false" title="전체화면 가사 보기"><svg class="screen-open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><svg class="screen-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div class="video-head"><span id="nowPlaying" class="video-label">Now playing · 00 / 00</span><div class="player-actions"><a id="originalVideo" class="external" href="#" hidden target="_blank" rel="noopener noreferrer">원곡 ↗</a></div></div>
+        <span id="screenModeStatus" class="sr-only" role="status"></span>
+        <audio id="audio" preload="metadata" aria-hidden="true"></audio>
+        <div class="now-playing"><img id="albumCover" class="album-cover" src="./covers/placeholder.svg" alt="음악 표지" width="128" height="128" decoding="async"><div class="song-heading"><h2 id="lyricsTitle">나만의 플레이리스트</h2><p id="videoArtist" class="video-artist"></p><p id="lyricsStatus" class="lyrics-status" role="status" hidden></p></div></div>
+        <div id="lyricStage" class="lyric-stage" aria-live="polite" aria-label="이전, 현재, 다음 가사"><p id="lyricPrev" class="lyric-prev"></p><p id="lyricCurrent" class="lyric-current">가사를 불러오는 중…</p><p id="lyricNext" class="lyric-next"></p></div>
+        <div class="seek-wrap"><input id="seek" class="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="재생 위치 이동"><div class="times"><span id="currentTime">00:00</span><span id="duration">00:00</span></div></div>
+        <div class="transport" aria-label="재생 컨트롤">
+          <button id="stopButton" type="button" aria-label="정지하고 처음으로 이동" title="정지 · 처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="sr-only">정지</span></button>
+          <button id="previousTrack" type="button" aria-label="이전 곡" title="이전 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="3" height="14" rx="1"/><path d="M19 5.6a.9.9 0 0 0-1.4-.75l-9 6.4a.9.9 0 0 0 0 1.5l9 6.4a.9.9 0 0 0 1.4-.75z"/></svg><span class="sr-only">이전</span></button>
+          <button id="playButton" class="play-primary" type="button" data-state="paused" aria-label="재생" title="재생"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6a.9.9 0 0 1 1.36-.77l10.1 6.4a.9.9 0 0 1 0 1.54l-10.1 6.4A.9.9 0 0 1 8 18.4z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg><span id="playLabel" class="sr-only">재생</span></button>
+          <button id="nextTrack" type="button" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.6a.9.9 0 0 1 1.4-.75l9 6.4a.9.9 0 0 1 0 1.5l-9 6.4A.9.9 0 0 1 5 18.4z"/><rect x="17" y="5" width="3" height="14" rx="1"/></svg><span class="sr-only">다음</span></button>
+        </div>
+      </section>
+    </div>
+    <footer class="foot"><span id="roomFooter">THE CHRISTMAS ROOM · MUSIC FOR A WARMER NIGHT</span></footer>
+  </main>
+  <dialog id="fontDialog" class="font-dialog" aria-labelledby="fontDialogTitle">
+    <div class="font-dialog-head"><h2 id="fontDialogTitle">관리자 옵션</h2><button id="fontDialogClose" class="font-dialog-close" type="button" aria-label="관리자 옵션 닫기">×</button></div>
+    <div class="admin-tabs" role="tablist" aria-label="관리자 설정 분류">
+      <button id="generalSettingsTab" type="button" role="tab" aria-controls="generalSettingsPanel" aria-selected="true">일반 설정</button>
+      <button id="themeSettingsTab" type="button" role="tab" aria-controls="themeSettingsPanel" aria-selected="false" tabindex="-1">테마 설정</button>
+      <button id="songSettingsTab" type="button" role="tab" aria-controls="songSettingsPanel" aria-selected="false" tabindex="-1">노래 설정</button>
+    </div>
+    <div id="generalSettingsPanel" role="tabpanel" aria-labelledby="generalSettingsTab">
+
+    <section aria-labelledby="playbackSettingsTitle">
+      <h3 id="playbackSettingsTitle" class="admin-section-title">재생 방식</h3>
+      <p id="playbackPreferenceHint" class="theme-hint">선택하면 바로 적용되고 저장돼요.</p>
+      <fieldset class="playback-options" aria-label="재생 방식" aria-describedby="playbackPreferenceHint">
+        <label class="playback-option"><input id="playbackModeSingle" type="radio" name="playbackMode" value="single" aria-labelledby="playbackSingleLabel" aria-describedby="playbackSingleHint"><span><span id="playbackSingleLabel" class="admin-setting-name">한 곡씩 재생</span><span id="playbackSingleHint" class="admin-setting-hint">현재 곡이 끝나면 멈춰요.</span></span></label>
+        <label class="playback-option"><input id="playbackModeAll" type="radio" name="playbackMode" value="all" aria-labelledby="playbackAllLabel" aria-describedby="playbackAllHint" checked><span><span id="playbackAllLabel" class="admin-setting-name">전체 재생</span><span id="playbackAllHint" class="admin-setting-hint">다음 곡으로 이어서 재생해요.</span></span></label>
+      </fieldset>
+      <p id="playbackStorageStatus" class="theme-storage-status" role="status" hidden></p>
+    </section>
+    <h3 class="admin-section-title">서체</h3>
+    <fieldset class="font-options" aria-label="라디오 서체">
+      <label class="font-option"><input type="radio" name="radioFont" value="pretendard" checked><span class="font-option-name">프리텐다드</span><span id="fontAvailability-pretendard" class="font-availability"></span><p id="fontPreview-pretendard" class="font-preview" hidden></p></label>
+      <label class="font-option"><input type="radio" name="radioFont" value="levelup"><span class="font-option-name">레벨업</span><span id="fontAvailability-levelup" class="font-availability"></span><p id="fontPreview-levelup" class="font-preview" hidden></p></label>
+      <label class="font-option"><input type="radio" name="radioFont" value="heejoy"><span class="font-option-name">히조이</span><span id="fontAvailability-heejoy" class="font-availability"></span><p id="fontPreview-heejoy" class="font-preview" hidden></p></label>
+      <label class="font-option"><input type="radio" name="radioFont" value="busan"><span class="font-option-name">부산단디고딕</span><span id="fontAvailability-busan" class="font-availability"></span><p id="fontPreview-busan" class="font-preview" hidden></p></label>
+    </fieldset>
+    <p id="fontDialogStatus" class="font-dialog-status" role="status" hidden></p>
+    </div>
+    <div id="themeSettingsPanel" role="tabpanel" aria-labelledby="themeSettingsTab" hidden>
+      <h3 id="themeSettingsTitle" class="admin-section-title">분위기 테마</h3>
+      <p class="theme-hint">분위기를 고른 뒤, 아래에서 색상을 선택하세요.</p>
+      <fieldset id="atmosphereOptions" class="atmosphere-options" aria-label="분위기 테마"></fieldset>
+      <section class="theme-palette-section" aria-labelledby="paletteSettingsTitle">
+        <h3 id="paletteSettingsTitle" class="admin-section-title">크리스마스의 색상</h3>
+        <fieldset id="paletteOptions" class="theme-options" aria-label="크리스마스 색상"></fieldset>
+      </section>
+      <div id="christmasEffects" class="theme-effects">
+    <label class="admin-setting" for="snowEnabled"><span><span class="admin-setting-name">눈 내림 효과</span><span id="snowPreferenceHint" class="admin-setting-hint">변경하면 바로 적용되고 저장돼요.</span></span><span class="admin-switch-control"><span id="snowLabel" class="admin-switch-state" aria-hidden="true">켬</span><input id="snowEnabled" class="admin-switch" type="checkbox" role="switch" aria-label="눈 내림 효과" aria-describedby="snowPreferenceHint" checked></span></label>
+      </div>
+      <p id="themeStorageStatus" class="theme-storage-status" role="status" hidden></p>
+    </div>
+    <div id="songSettingsPanel" role="tabpanel" aria-labelledby="songSettingsTab" hidden>
+    <section aria-labelledby="lyricLeadTitle">
+      <h3 id="lyricLeadTitle" class="admin-section-title">곡별 가사 리드 오프셋</h3>
+      <div class="lyric-lead-settings">
+        <label for="lyricLeadTrack">조절할 곡</label>
+        <select id="lyricLeadTrack"></select>
+        <label for="lyricLeadValue">리드 시간</label>
+        <div class="lyric-lead-controls"><button id="lyricLeadDecrease" type="button" aria-label="리드 시간 0.1초 줄이기">−</button><input id="lyricLeadValue" type="number" min="-3" max="3" step="0.1" value="0.5" inputmode="decimal" aria-describedby="lyricLeadHint"><span class="lyric-lead-unit">초</span><button id="lyricLeadIncrease" type="button" aria-label="리드 시간 0.1초 늘리기">+</button></div>
+        <p id="lyricLeadHint" class="theme-hint">양수는 가사를 먼저, 음수는 늦게 표시해요.<br>−3~3초, 0.1초 단위로 조절할 수 있어요.</p>
+        <div class="lyric-lead-actions"><button id="lyricLeadSave" class="lyric-lead-save" type="button">이 곡 저장</button><button id="lyricLeadReset" type="button">이 곡 기본값 복원</button></div>
+        <p id="lyricLeadStatus" class="theme-storage-status" role="status" hidden></p>
+      </div>
+    </section>
+    <section aria-labelledby="addSongTitle">
+      <h3 id="addSongTitle" class="admin-section-title">곡 추가</h3>
+      <p id="songStorageHint" class="theme-hint">추가한 곡은 이 브라우저에 저장돼요. 브라우저 데이터를 지우면 함께 삭제돼요.</p>
+      <div class="lyric-lead-actions"><button id="syncnoteNew" class="lyric-lead-save" type="button">싱크노트로 곡 추가</button><button id="syncnoteEdit" type="button">선택한 곡 싱크 편집</button></div>
+      <p id="syncnoteStatus" class="theme-storage-status" role="status" hidden></p>
+      <details><summary class="theme-hint">완성된 음원·LRC 직접 추가</summary><form id="addSongForm" class="song-form">
+        <label for="newSongTitle">곡 제목</label><input id="newSongTitle" type="text" maxlength="120" required>
+        <label for="newSongArtist">가수</label><input id="newSongArtist" type="text" maxlength="120" required>
+        <label for="newSongAudio">음원 파일</label><input id="newSongAudio" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac,.webm,audio/*" aria-describedby="songAudioHint" required>
+        <p id="songAudioHint" class="theme-hint">MP3, WAV 등 브라우저에서 재생할 수 있는 음원 · 최대 200 MB</p>
+        <label for="newSongLyrics">싱크 가사 파일 <span class="optional">선택</span></label><input id="newSongLyrics" type="file" accept=".lrc,text/plain" aria-describedby="songLyricsHint">
+        <p id="songLyricsHint" class="theme-hint">시간이 표시된 LRC 파일 · 최대 2 MB. 없으면 음원만 추가돼요.</p>
+        <button id="addSongSubmit" class="song-submit" type="submit" disabled>곡 추가</button>
+        <p id="addSongStatus" class="theme-storage-status" role="status" aria-live="polite">저장소를 확인하는 중…</p>
+      </form></details>
+    </section>
+    </div>
+    <div class="font-dialog-actions"><button id="fontCancel" type="button">닫기</button><button id="fontApply" class="font-apply" type="button">서체 적용</button></div>
+  </dialog>
+  <dialog id="syncnoteDialog" class="syncnote-dialog" aria-labelledby="syncnoteHeading">
+    <header><h2 id="syncnoteHeading">싱크노트</h2><a id="syncnoteExternal" target="_blank" rel="noopener noreferrer" hidden>새 창으로 열기 ↗</a><button id="syncnoteClose" type="button">라디오로 돌아가기</button></header>
+    <p id="syncnoteLoading" role="status">싱크노트를 준비하는 중…</p>
+    <iframe id="syncnoteFrame" title="싱크노트 음원 분석 및 가사 검토" allow="autoplay" hidden></iframe>
+  </dialog>
+  <style>
+    .syncnote-dialog{width:calc(100vw - 40px);max-width:1600px;height:calc(100dvh - 40px);max-height:none;padding:0;border:1px solid var(--gold);border-radius:18px;background:var(--paper);color:var(--pine);overflow:hidden}
+    .syncnote-dialog::backdrop{background:#081a14b8;backdrop-filter:blur(5px)}
+    .syncnote-dialog[open]{display:flex;flex-direction:column}.syncnote-dialog header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid #183b3022;flex-shrink:0}
+    .syncnote-dialog h2{font-size:20px;margin:0;margin-right:auto}.syncnote-dialog button{padding:9px 14px;border:1px solid #183b3040;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+    .syncnote-dialog a{color:inherit;font-size:13px}.syncnote-dialog>p{padding:24px}.syncnote-dialog iframe{border:0;width:100%;flex:1;min-height:0;background:white}
+    @media(max-width:640px){.syncnote-dialog{width:calc(100vw - 16px);height:calc(100dvh - 16px)}.syncnote-dialog header{gap:8px;padding:12px}.syncnote-dialog a{display:none}}
+  </style>
+  <script src="./playlist-data.js"></script>
+  <script id="playlistOrderController">
+    (()=>{
+      const storageKey=(window.radioStorageKey?.('christmas-radio-playlist-order-v1')||'christmas-radio-playlist-order-v1');
+      function createOrder(ids){
+        const known=new Set(ids),listeners=new Set();
+        let saved=[];
+        try{saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
+        let order=[...new Set([...(Array.isArray(saved)?saved:[]).filter(id=>known.has(id)),...ids])];
+        return {
+          get ids(){return [...order]},
+          subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener)},
+          append(ids,restore=false){
+            ids.forEach(id=>{if(!known.has(id)){known.add(id);order.push(id)}});
+            if(restore)order=[...new Set([...(Array.isArray(saved)?saved:[]).filter(id=>known.has(id)),...order])];
+            listeners.forEach(listener=>listener());
+          },
+          move(id,to){
+            const from=order.indexOf(id);
+            if(from<0||!Number.isInteger(to)||to<0||to>=order.length||from===to)return false;
+            const next=order.filter(value=>value!==id);next.splice(to,0,id);order=next;
+            let saved=true;
+            try{localStorage.setItem(storageKey,JSON.stringify(order))}catch{saved=false}
+            listeners.forEach(listener=>listener({id,position:to,saved}));
+            return true;
+          }
+        };
+      }
+      function attachControls({list,tracks,order,status}){
+        const rows=new Map();
+        let drag=null,frame=null,ghost=null;
+        const clearMarkers=()=>rows.forEach(row=>row.classList.remove('drop-before','drop-after','drop-horizontal'));
+        function render(change){
+          order.ids.forEach((id,position)=>{
+            const row=rows.get(id),button=row.querySelector('.track'),track=tracks.find(track=>track.videoId===id);
+            row.querySelector('.track-number').textContent=String(position+1).padStart(2,'0');
+            button.setAttribute('aria-label',`${position+1}번 곡 ${track.title} 재생`);
+            list.append(row);
+          });
+          if(change){
+            const title=tracks.find(track=>track.videoId===change.id).title;
+            status.textContent=change.saved?`${title}, ${change.position+1}번째로 이동했어요.`:'순서는 변경됐지만 저장하지 못했어요. 새로고침하면 초기화될 수 있어요.';
+            status.classList.toggle('sr-only',change.saved);
+          }
+        }
+        function cancelDrag(){
+          if(!drag)return;
+          const previous=drag;drag=null;
+          if(frame!==null)window.cancelAnimationFrame(frame);frame=null;
+          ghost?.remove();ghost=null;clearMarkers();
+          rows.get(previous.id).classList.remove('is-dragging');list.classList.remove('is-reordering');
+          if(previous.handle.hasPointerCapture(previous.pointerId))previous.handle.releasePointerCapture(previous.pointerId);
+        }
+        function updateDrop(){
+          clearMarkers();drag.to=null;
+          const bounds=list.getBoundingClientRect(),{x,y}=drag;
+          if(x<bounds.left-20||x>bounds.right+20||y<bounds.top-20||y>bounds.bottom+20)return;
+          const positions=order.ids.map(id=>({id,rect:rows.get(id).getBoundingClientRect()}));
+          const candidates=positions.filter(item=>item.id!==drag.id);
+          const distance=rect=>Math.pow(Math.max(rect.left-x,0,x-rect.right),2)+Math.pow(Math.max(rect.top-y,0,y-rect.bottom),2);
+          const nearest=candidates.reduce((best,item)=>!best||distance(item.rect)<distance(best.rect)?item:best,null);
+          if(!nearest)return;
+          const horizontal=positions.some(item=>item.id!==nearest.id&&Math.abs(item.rect.top-nearest.rect.top)<2);
+          const before=horizontal?x<nearest.rect.left+nearest.rect.width/2:y<nearest.rect.top+nearest.rect.height/2;
+          drag.to=candidates.indexOf(nearest)+(before?0:1);
+          const row=rows.get(nearest.id);row.classList.add(before?'drop-before':'drop-after');
+          if(horizontal)row.classList.add('drop-horizontal');
+        }
+        function dragFrame(){
+          frame=null;if(!drag?.active)return;
+          const bounds=list.getBoundingClientRect();
+          if(drag.x>=bounds.left&&drag.x<=bounds.right&&drag.y>=bounds.top-20&&drag.y<=bounds.bottom+20){
+            const edge=Math.min(40,bounds.height/4);
+            const speed=drag.y<bounds.top+edge?-Math.min(12,(bounds.top+edge-drag.y)/3):drag.y>bounds.bottom-edge?Math.min(12,(drag.y-bounds.bottom+edge)/3):0;
+            list.scrollTop+=speed;
+          }
+          updateDrop();
+          const x=Math.max(8,Math.min(drag.x+14,window.innerWidth-ghost.offsetWidth-8));
+          const y=Math.max(8,Math.min(drag.y+14,window.innerHeight-ghost.offsetHeight-8));
+          ghost.style.transform=`translate3d(${x}px,${y}px,0)`;
+          frame=window.requestAnimationFrame(dragFrame);
+        }
+        function attachTrack(track,index){
+          const button=document.getElementById(`track${index}`),row=button.parentElement;
+          const handle=document.createElement('button');
+          handle.type='button';handle.id=`reorderTrack${index}`;handle.className='track-reorder';
+          handle.setAttribute('aria-label',`${track.title} 순서 이동`);
+          handle.setAttribute('aria-describedby','playlistOrderHint');
+          handle.title='드래그로 순서 변경 · ↑↓ 키로 이동';
+          handle.innerHTML='<svg viewBox="0 0 16 24" aria-hidden="true"><circle cx="5" cy="5" r="1.5"/><circle cx="11" cy="5" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="12" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="11" cy="19" r="1.5"/></svg>';
+          row.classList.add('playlist-item');row.append(handle);rows.set(track.videoId,row);
+          button.querySelector('img').draggable=false;
+          handle.addEventListener('pointerdown',event=>{
+            if(event.button!==0||!event.isPrimary||drag)return;
+            event.preventDefault();handle.focus({preventScroll:true});
+            drag={id:track.videoId,handle,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false,to:null};
+            handle.setPointerCapture(event.pointerId);
+          });
+          handle.addEventListener('pointermove',event=>{
+            if(!drag||event.pointerId!==drag.pointerId)return;
+            drag.x=event.clientX;drag.y=event.clientY;
+            if(!drag.active&&Math.hypot(drag.x-drag.startX,drag.y-drag.startY)>=6){
+              drag.active=true;row.classList.add('is-dragging');list.classList.add('is-reordering');
+              ghost=document.createElement('div');ghost.className='playlist-drag-ghost';ghost.textContent=track.title;ghost.setAttribute('aria-hidden','true');document.body.append(ghost);
+              dragFrame();
+            }
+          });
+          handle.addEventListener('pointerup',event=>{
+            if(!drag||event.pointerId!==drag.pointerId)return;
+            if(drag.active){drag.x=event.clientX;drag.y=event.clientY;updateDrop()}
+            const {id,to,active}=drag;cancelDrag();
+            if(active&&to!==null)order.move(id,to);
+            handle.focus({preventScroll:true});
+          });
+          handle.addEventListener('pointercancel',cancelDrag);
+          handle.addEventListener('lostpointercapture',cancelDrag);
+          handle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation()});
+          handle.addEventListener('keydown',event=>{
+            if(event.key==='Escape'){cancelDrag();return}
+            const from=order.ids.indexOf(track.videoId);
+            const to=event.key==='ArrowUp'?from-1:event.key==='ArrowDown'?from+1:event.key==='Home'?0:event.key==='End'?order.ids.length-1:null;
+            if(to===null||drag)return;
+            event.preventDefault();order.move(track.videoId,to);handle.focus({preventScroll:true});handle.scrollIntoView({block:'nearest',inline:'nearest'});
+          });
+        }
+        tracks.forEach(attachTrack);
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag()});
+        window.addEventListener('blur',cancelDrag);window.addEventListener('resize',cancelDrag);
+        order.subscribe(render);render();
+        return {add:attachTrack};
+      }
+      window.RadioPlaylist={createOrder,attachControls};
+    })();
+  </script>
+  <script>
+    (()=>{
+      const tracks=structuredClone(window.RadioCatalog?.tracks||[]);
+      const $=id=>document.getElementById(id);
+      function appendTrackRow(track,index){
+          const row=document.createElement('li'),button=document.createElement('button');
+          button.id=`track${index}`;button.className='track';button.type='button';button.setAttribute('aria-pressed','false');
+          const number=document.createElement('span');number.className='track-number';
+          const cover=document.createElement('img');cover.className='track-art';cover.src=track.cover;cover.alt='';cover.width=52;cover.height=52;
+          const copy=document.createElement('span');copy.className='track-copy';
+          const title=document.createElement('span');title.className='track-name';title.textContent=track.title;
+          const artist=document.createElement('span');artist.className='track-note';artist.textContent=track.artist;
+          copy.append(title,artist);
+          const state=document.createElement('span');state.id=`trackStatus${index}`;state.className='track-current';state.textContent='재생하기';
+          button.append(number,cover,copy,state);row.append(button);$('playlist').append(row);
+          return button;
+      }
+      tracks.forEach(appendTrackRow);
+      const playlistOrder=window.RadioPlaylist.createOrder(tracks.map(track=>track.videoId));
+      const audio=$('audio'),status=$('lyricsStatus'),seek=$('seek');
+      const playbackStorageKey=(window.radioStorageKey?.('christmas-radio-playback-mode')||'christmas-radio-playback-mode');
+      const playbackControls=[['single',$('playbackModeSingle')],['all',$('playbackModeAll')]];
+      let playbackMode=window.RadioCatalog?.settings?.playbackMode==='single'?'single':'all';
+      try{const saved=localStorage.getItem(playbackStorageKey);if(['single','all'].includes(saved))playbackMode=saved}catch{}
+      function renderPlaybackMode(){
+        playbackControls.forEach(([mode,input])=>{input.checked=mode===playbackMode});
+      }
+      playbackControls.forEach(([mode,input])=>input.addEventListener('change',()=>{
+        playbackMode=mode;renderPlaybackMode();
+        const message=$('playbackStorageStatus');
+        try{localStorage.setItem(playbackStorageKey,playbackMode);message.hidden=true}
+        catch{message.textContent='재생 방식은 적용됐지만 저장하지 못했어요. 새로고침하면 초기화될 수 있어요.';message.hidden=false}
+      }));
+      renderPlaybackMode();
+      const lyricStage=$('lyricStage'),lyricPrev=$('lyricPrev'),lyricCurrent=$('lyricCurrent'),lyricNext=$('lyricNext');
+      const lyricLines=[lyricPrev,lyricCurrent,lyricNext];
+      const lyricMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+      const LYRIC_LEAD_SECONDS=0.5;
+      const lyricLeadStorageKey=(window.radioStorageKey?.('christmas-radio-lyric-leads-v1')||'christmas-radio-lyric-leads-v1');
+      const validLyricLead=value=>typeof value==='number'&&Number.isFinite(value)&&value>=-3&&value<=3&&Math.abs(value*10-Math.round(value*10))<1e-7;
+      let lyricLeadOverrides={};
+      try{
+        const saved=JSON.parse(localStorage.getItem(lyricLeadStorageKey)||'{}');
+        if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+          for(const track of tracks){if(validLyricLead(saved[track.videoId]))lyricLeadOverrides[track.videoId]=Math.round(saved[track.videoId]*10)/10}
+        }
+      }catch{}
+      const defaultLyricLeadFor=track=>track.lyricLeadSeconds??LYRIC_LEAD_SECONDS;
+      const lyricLeadFor=track=>lyricLeadOverrides[track.videoId]??defaultLyricLeadFor(track);
+      // Checked against separated vocals, including sustained note endings. Cue anchors
+      // invalidate stale annotations if a recording or its lyric timings are replaced.
+      const interludeMarkers=Object.fromEntries(tracks.map(track=>[track.videoId,track.interludes||[]]));
+      let renderedLyrics=null,lyricAnimations=[],lyricFrame=null,renderedSeekKey='',renderedTimeKey='';
+      let activeTrack=0,lyricRequest=0,cues=[],interludes=[],lyricsState='loading',seeking=false,stopped=false,mediaError=false,playbackTouched=false;
+      let durationSeconds=tracks[0]?.duration||0;
+      const currentTrack=()=>tracks[activeTrack];
+      function renderCatalogState(){
+        const empty=!tracks.length;
+        ['playButton','stopButton','previousTrack','nextTrack','seek','lyricLeadTrack','lyricLeadValue','lyricLeadSave','lyricLeadReset','lyricLeadIncrease','lyricLeadDecrease','syncnoteEdit'].forEach(id=>$(id).disabled=empty);
+        $('playlistCount').textContent=`${tracks.length} / ${tracks.length} CONNECTED`;
+        $('playlist').setAttribute('aria-label',`전체 ${tracks.length}곡 재생목록`);
+        if(empty){$('lyricCurrent').textContent='노래를 추가해 주세요';$('lyricsTitle').textContent='나만의 플레이리스트';$('videoArtist').textContent='관리자 옵션 → 노래 설정에서 시작하세요';$('originalVideo').hidden=true;}
+        renderPlaylistPosition();
+      }
+      function renderPlaylistPosition(){
+        const position=playlistOrder.ids.indexOf(currentTrack()?.videoId)+1;
+        $('nowPlaying').textContent=`Now playing · ${String(position).padStart(2,'0')} / ${String(tracks.length).padStart(2,'0')}`;
+      }
+      function selectAdjacentTrack(direction,wrap=true){
+        if(!currentTrack())return false;
+        const ids=playlistOrder.ids,position=ids.indexOf(currentTrack().videoId),next=position+direction;
+        if(!wrap&&(next<0||next>=ids.length))return false;
+        const id=ids[(next+ids.length)%ids.length];
+        selectTrack(tracks.findIndex(track=>track.videoId===id));return true;
+      }
+      playlistOrder.subscribe(renderPlaylistPosition);
+      const format=seconds=>{const n=Math.max(0,Number(seconds)||0);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`};
+      const playbackTime=()=>stopped?0:Number(audio.currentTime)||0;
+      function showStatus(message=''){
+        status.textContent=message;status.hidden=!message;
+      }
+      function playbackStatus(){
+        if(lyricsState==='ready'&&!mediaError){const excluded=currentTrack().reviewStatus?.excluded||0;showStatus(excluded?`검토 후 가사 ${excluded}줄 제외`:'')}
+        if(lyricsState==='pending'&&!mediaError){const review=currentTrack().reviewStatus;showStatus(`가사 싱크 ${review.confirmed}/${review.total}줄 확인 · ${review.pending}줄 검토 필요`)}
+      }
+      function transportState(mode){
+        const playing=mode==='playing';
+        $('playButton').setAttribute('data-state',mode);
+        $('playButton').setAttribute('aria-label',playing?'일시정지':'재생');
+        $('playButton').setAttribute('title',playing?'일시정지':'재생');
+        $('playLabel').textContent=playing?'일시정지':'재생';
+        tracks.forEach((track,i)=>{$(`trackStatus${i}`).textContent=i===activeTrack?(playing?'재생 중':'선택됨'):(track.reviewStatus?.pending?'싱크 검토 필요':'재생하기')});
+        playbackStatus();
+      }
+      function parseLrc(text){
+        let offsetMs=0;const rows=[];
+        for(const raw of text.split(/\r?\n/)){
+          const offset=raw.match(/^\[offset:([+-]?\d+)\]/i);if(offset){offsetMs=Number(offset[1]);continue}
+          const match=raw.match(/^\[(\d+):(\d{2})(?:\.(\d{1,3}))?\](.*)/);
+          if(match){const fraction=(match[3]||'').padEnd(3,'0').slice(0,3);const seconds=Number(match[1])*60+Number(match[2])+Number(fraction||0)/1000+offsetMs/1000;const text=match[4].trim();rows.push({time:Math.max(0,seconds),text})}
+        }
+        const lyrics=[];
+        for(const row of rows.sort((a,b)=>a.time-b.time)){
+          if(row.text)lyrics.push(row);
+          else{
+            const previous=lyrics.at(-1);
+            if(previous&&row.time>previous.time&&previous.interludeStart===undefined)previous.interludeStart=row.time;
+          }
+        }
+        return lyrics;
+      }
+      function bindInterludes(track,loaded){
+        return loaded.flatMap((cue,index)=>{
+          const next=loaded[index+1];if(!next)return [];
+          const marker=(interludeMarkers[track.videoId]||[]).find(item=>
+            Math.abs(cue.time-item.after)<.02&&Math.abs(next.time-item.before)<.02&&cue.text===item.text&&next.text===item.next);
+          const start=cue.interludeStart??marker?.start;
+          return Number.isFinite(start)&&start>cue.time&&start<next.time-lyricLeadFor(track)?[{index,start}]:[];
+        });
+      }
+      function cancelLyricMotion(){
+        lyricAnimations.forEach(animation=>animation.cancel());lyricAnimations=[];
+      }
+      let refreshLeadSettings=()=>{};
+      function initLyricLeadSettings(){
+        const picker=$('lyricLeadTrack'),input=$('lyricLeadValue'),message=$('lyricLeadStatus');
+        const options=new Map();
+        for(const track of tracks){
+          const option=document.createElement('option');option.value=track.videoId;options.set(track.videoId,option);
+        }
+        function renderTrackOptions(){
+          const selected=picker.value;
+          playlistOrder.ids.forEach((id,index)=>{
+            if(!options.has(id)){const option=document.createElement('option');option.value=id;options.set(id,option)}
+            const option=options.get(id),track=tracks.find(track=>track.videoId===id);
+            option.textContent=`${String(index+1).padStart(2,'0')}. ${track.title}`;picker.append(option);
+          });
+          if(options.has(selected))picker.value=selected;
+        }
+        playlistOrder.subscribe(renderTrackOptions);renderTrackOptions();
+        const selectedTrack=()=>tracks.find(track=>track.videoId===picker.value);
+        const showMessage=text=>{message.textContent=text;message.hidden=!text};
+        const readInput=()=>{const value=input.value.trim()===''?NaN:Number(input.value);return validLyricLead(value)?Math.round(value*10)/10:null};
+        function showValue(){
+          const track=selectedTrack();if(!track)return;
+          input.value=lyricLeadFor(track).toFixed(1);input.setAttribute('aria-invalid','false');
+          showMessage('');
+        }
+        function save(reset=false){
+          const track=selectedTrack();if(!track)return;
+          const value=reset?defaultLyricLeadFor(track):readInput();
+          if(value===null){input.setAttribute('aria-invalid','true');showMessage('−3~3초 사이의 값을 0.1초 단위로 입력해 주세요.');return}
+          const next={...lyricLeadOverrides};
+          if(reset)delete next[track.videoId];else next[track.videoId]=value;
+          let stored=true;
+          try{localStorage.setItem(lyricLeadStorageKey,JSON.stringify(next))}catch{stored=false}
+          lyricLeadOverrides=next;showValue();
+          if(track.videoId===currentTrack().videoId){
+            interludes=bindInterludes(track,cues);cancelLyricMotion();renderedLyrics=null;
+            renderAt(seeking?Number(seek.value):playbackTime());
+          }
+          const result=value===0?'원래 가사 시간으로':value>0?`${value.toFixed(1)}초 먼저`:`${Math.abs(value).toFixed(1)}초 늦게`;
+          showMessage(stored?`${track.title} · ${result} 표시하도록 ${reset?'기본값을 복원하고 ':''}저장했어요.`:'현재 화면에 적용했지만 브라우저에 저장하지 못했어요. 새로고침하면 이전 값으로 돌아갈 수 있어요.');
+        }
+        picker.addEventListener('change',showValue);
+        input.addEventListener('input',()=>{input.setAttribute('aria-invalid','false');showMessage('')});
+        input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();save()}});
+        for(const [id,step] of [['lyricLeadDecrease',-.1],['lyricLeadIncrease',.1]]){
+          $(id).addEventListener('click',()=>{
+            const track=selectedTrack();if(!track)return;
+            input.value=Math.min(3,Math.max(-3,(readInput()??lyricLeadFor(track))+step)).toFixed(1);
+            input.setAttribute('aria-invalid','false');showMessage('');
+          });
+        }
+        $('lyricLeadSave').addEventListener('click',()=>save());
+        $('lyricLeadReset').addEventListener('click',()=>save(true));
+        const selectCurrent=()=>{if(currentTrack())picker.value=currentTrack().videoId;showValue()};
+        $('fontDialog').addEventListener('radio-admin-open',selectCurrent);
+        selectCurrent();refreshLeadSettings=showValue;
+      }
+      function readLyricPositions(indexes){
+        return lyricLines.map((line,i)=>{
+          const rect=line.getBoundingClientRect(),style=window.getComputedStyle(line);
+          const visualScale=line.offsetHeight?rect.height/line.offsetHeight:1;
+          return {index:indexes[i],center:rect.top+rect.height/2,fontSize:parseFloat(style.fontSize)*visualScale,opacity:Number(style.opacity)};
+        });
+      }
+      function stopLyricFrames(){
+        if(lyricFrame!==null)window.cancelAnimationFrame(lyricFrame);
+        lyricFrame=null;
+      }
+      function startLyricFrames(){
+        if(lyricFrame!==null||audio.paused||seeking||document.hidden)return;
+        lyricFrame=window.requestAnimationFrame(()=>{
+          lyricFrame=null;
+          if(audio.paused||seeking||document.hidden)return;
+          renderAt(playbackTime());startLyricFrames();
+        });
+      }
+      lyricMotion.addEventListener('change',()=>{if(lyricMotion.matches)cancelLyricMotion()});
+      document.addEventListener('visibilitychange',()=>{
+        stopLyricFrames();cancelLyricMotion();
+        // Returning to a tab jumps straight to the live cue, without replaying skipped motion.
+        renderedLyrics=null;renderAt(playbackTime());startLyricFrames();
+      });
+      window.addEventListener('resize',cancelLyricMotion);
+      function renderAt(seconds){
+        if(!currentTrack())return;
+        const t=Math.max(0,Number(seconds)||0);let found=-1;
+        // Lead only the displayed lyrics; audio, seek position and LRC times stay unchanged.
+        const lyricTime=t+lyricLeadFor(currentTrack());
+        for(let i=0;i<cues.length;i++){if(cues[i].time<=lyricTime)found=i;else break}
+        const nextInterlude=interludes.find(item=>item.index===found);
+        const interlude=found>=0&&nextInterlude!==undefined&&t>=nextInterlude.start;
+        const key=`${lyricRequest}:${lyricsState}:${found}:${interlude}`;
+        if(renderedLyrics?.key!==key){
+          const previous=renderedLyrics;
+          const intro=found<0&&cues.length>0;
+          const empty={index:null,text:''},introLine={index:'intro',text:'♪ 전주 ♪',instrumental:true};
+          const cueLine=index=>index>=0&&index<cues.length?{index:`lyric:${index}`,text:cues[index].text}:empty;
+          const breakLine=index=>({index:`interlude:${index}`,text:'♪ 간주 ♪',instrumental:true});
+          let lines;
+          // Treat instrumental sections as rows in the same three-line sequence.
+          // IDs keep repeated lyric text and separate interludes distinct during motion.
+          if(intro)lines=[empty,introLine,cueLine(0)];
+          else if(interlude)lines=[cueLine(found),breakLine(found),cueLine(found+1)];
+          else if(found>=0){
+            const before=found>0
+              ?interludes.some(item=>item.index===found-1)?breakLine(found-1):cueLine(found-1)
+              :cues[0].time>lyricLeadFor(currentTrack())?introLine:empty;
+            lines=[before,cueLine(found),nextInterlude?breakLine(found):cueLine(found+1)];
+          }else lines=[empty,{index:null,text:lyricsState==='loading'?'가사를 불러오는 중…':lyricsState==='pending'?'가사 싱크 검토 필요':lyricsState==='none'?'♪ 음악 ♪':'가사를 불러올 수 없습니다'},empty];
+          const indexes=lines.map(line=>line.index);
+          const changedCue=previous&&previous.request===lyricRequest&&previous.state==='ready'&&lyricsState==='ready'&&indexes[1]!==null&&previous.indexes[2]===indexes[1];
+          const animate=changedCue&&!seeking&&!stopped&&!document.hidden&&!lyricMotion.matches&&typeof lyricCurrent.animate==='function';
+          // Capture the visible positions before cancelling an interrupted transition.
+          const before=animate?readLyricPositions(previous.indexes):null;
+          cancelLyricMotion();
+          lyricStage.setAttribute('data-state',intro?'intro':interlude?'interlude':lyricsState);
+          // Update on the advanced cue boundary; motion never delays the lyric.
+          lyricLines.forEach((line,i)=>{
+            line.textContent=lines[i].text;
+            line.setAttribute('data-instrumental',String(lines[i].instrumental===true));
+          });
+          renderedLyrics={key,request:lyricRequest,state:lyricsState,index:found,indexes};
+          if(animate){
+            // Batch layout reads, then animate only transforms/opacity. A cue moves from
+            // its old row to its new row instead of jumping and bouncing in place.
+            const after=readLyricPositions(indexes);
+            lyricLines.forEach((line,i)=>{
+              if(!line.textContent)return;
+              const target=after[i],source=before.find(item=>item.index!==null&&item.index===target.index);
+              const distance=source?source.center-target.center:8;
+              const scale=source?source.fontSize/target.fontSize:1;
+              lyricAnimations.push(line.animate([
+                {transform:`translateY(${distance}px) scale(${scale})`,opacity:source?source.opacity:0},
+                {transform:'translateY(0px) scale(1)',opacity:target.opacity},
+              ],{duration:280,easing:'cubic-bezier(.25,.1,.25,1)'}));
+            });
+          }
+        }
+        const seekKey=`${durationSeconds}:${seeking?'seek:'+t:Math.floor(t*10)}`;
+        if(seekKey!==renderedSeekKey){
+          if(!seeking)seek.value=String(Math.min(durationSeconds,t));
+          const progress=durationSeconds>0?Math.min(100,Math.max(0,t/durationSeconds*100)):0;
+          seek.style.setProperty('--seek-progress',`${progress}%`);renderedSeekKey=seekKey;
+        }
+        const timeKey=`${format(t)} / ${format(durationSeconds)}`;
+        if(timeKey!==renderedTimeKey){
+          seek.setAttribute('aria-valuetext',timeKey);$('currentTime').textContent=format(t);renderedTimeKey=timeKey;
+        }
+      }
+      async function loadLyrics(track,request){
+        try{
+          if(track.syncnote&&track.reviewStatus?.pending>0){cues=[];lyricsState='pending';playbackStatus();renderAt(playbackTime());return}
+          if(track.custom&&!track.lrcText){lyricsState='none';showStatus('등록된 싱크 가사가 없습니다.');renderAt(playbackTime());return}
+          if(track.review){
+            const reviewResponse=await fetch(track.review,{cache:'no-store'});
+            if(!reviewResponse.ok)throw new Error(`Review HTTP ${reviewResponse.status}`);
+            const review=JSON.parse(await reviewResponse.text());
+            if(request!==lyricRequest)return;
+            if(review.source!==`https://www.youtube.com/watch?v=${track.videoId}`)throw new Error('분석 음원이 현재 재생목록과 다릅니다');
+            track.reviewStatus=review;
+            if(review.pending>0){cues=[];lyricsState='pending';playbackStatus();renderAt(playbackTime());return}
+          }
+          let text=track.lrcText;
+          if(text===undefined){
+            const response=await fetch(track.lrc,{cache:'no-store'});
+            if(!response.ok)throw new Error(`HTTP ${response.status}`);
+            text=await response.text();
+          }
+          const loaded=parseLrc(text);
+          if(request!==lyricRequest)return;
+          if(!loaded.length)throw new Error('타임코드가 없습니다');
+          cues=loaded;interludes=bindInterludes(track,loaded);lyricsState='ready';
+          playbackStatus();
+          renderAt(playbackTime());
+        }catch(error){
+          if(request!==lyricRequest)return;
+          cues=[];lyricsState='error';showStatus(`${track.title} 가사를 불러오지 못했습니다. 다시 곡을 선택해 주세요.`);
+          renderAt(playbackTime());console.error('LRC load failed',error);
+        }
+      }
+      async function playCurrent(){
+        if(!currentTrack())return;
+        const request=lyricRequest;stopped=false;playbackTouched=true;
+        try{await audio.play()}
+        catch(error){
+          if(request!==lyricRequest||error.name==='AbortError')return;
+          transportState('paused');
+          showStatus(error.name==='NotAllowedError'?'재생 버튼을 눌러 음악을 시작해 주세요.':'음원을 재생하지 못했습니다. 다시 곡을 선택해 주세요.');
+        }
+      }
+      function selectTrack(index,autoplay=true){
+        if(!Number.isInteger(index)||!tracks[index])return;
+        audio.pause();activeTrack=index;const request=++lyricRequest,track=currentTrack();
+        cues=[];interludes=[];lyricsState='loading';seeking=false;stopped=false;mediaError=false;
+        durationSeconds=track.duration;seek.max=String(durationSeconds);$('duration').textContent=format(durationSeconds);
+        renderPlaylistPosition();
+        $('albumCover').src=track.cover;$('albumCover').alt=track.coverAlt||`${track.album} 앨범 커버`;
+        $('videoArtist').textContent=track.artist;$('lyricsTitle').textContent=track.title;
+        $('originalVideo').href=`https://www.youtube.com/watch?v=${track.videoId}`;
+        $('originalVideo').hidden=Boolean(track.custom);
+        document.title=`${window.RadioTheme?.titlePrefix||'Music Room'} · ${track.title}`;
+        tracks.forEach((_,i)=>{$(`track${i}`).setAttribute('aria-pressed',String(i===index))});
+        showStatus();transportState('ready');renderAt(0);
+        audio.src=track.audio;audio.load();loadLyrics(track,request);
+        if(autoplay)playCurrent();
+      }
+      audio.addEventListener('loadedmetadata',()=>{
+        if(Number.isFinite(audio.duration)&&audio.duration>0){durationSeconds=audio.duration;seek.max=String(durationSeconds);$('duration').textContent=format(durationSeconds);renderAt(seeking?Number(seek.value):playbackTime())}
+      });
+      audio.addEventListener('play',()=>{stopped=false;transportState('playing');startLyricFrames()});
+      audio.addEventListener('pause',()=>{stopLyricFrames();transportState(stopped?'stopped':'paused')});
+      audio.addEventListener('timeupdate',()=>{if(!seeking)renderAt(playbackTime())});
+      audio.addEventListener('ended',()=>{
+        stopLyricFrames();
+        if(playbackMode==='all'&&selectAdjacentTrack(1,false))return;
+        transportState('ended');renderAt(playbackTime());
+      });
+      audio.addEventListener('error',()=>{
+        stopLyricFrames();
+        mediaError=true;transportState('paused');showStatus('음원을 불러오지 못했습니다. 라디오 서버와 audio 폴더를 확인해 주세요.');
+      });
+      $('playButton').addEventListener('click',()=>{if(audio.paused)playCurrent();else audio.pause()});
+      $('stopButton').addEventListener('click',()=>{
+        playbackTouched=true;stopped=true;seeking=false;cancelLyricMotion();audio.pause();audio.currentTime=0;renderAt(0);transportState('stopped');
+      });
+      $('previousTrack').addEventListener('click',()=>selectAdjacentTrack(-1));
+      $('nextTrack').addEventListener('click',()=>selectAdjacentTrack(1));
+      seek.addEventListener('input',()=>{playbackTouched=true;seeking=true;stopLyricFrames();cancelLyricMotion();renderAt(Number(seek.value))});
+      seek.addEventListener('change',()=>{const t=Number(seek.value);seeking=false;if(stopped){stopped=false;transportState('paused')}audio.currentTime=t;renderAt(t);startLyricFrames()});
+      tracks.forEach((_,index)=>{$(`track${index}`).addEventListener('click',()=>selectTrack(index))});
+      // Visible playback follows display frames; native timeupdate also covers paused seeks.
+      const playlistControls=window.RadioPlaylist.attachControls({list:$('playlist'),tracks,order:playlistOrder,status:$('playlistOrderStatus')});
+      renderCatalogState();initLyricLeadSettings();selectTrack(tracks.findIndex(track=>track.videoId===playlistOrder.ids[0]),false);
+      window.RadioPlayer={addTracks(additions,{restore=false}={}){
+        const ids=[],wasEmpty=!tracks.length;
+        for(const track of additions){
+          if(!track.custom||tracks.some(item=>item.videoId===track.videoId))continue;
+          const index=tracks.length;
+          const button=appendTrackRow(track,index);
+          tracks.push(track);ids.push(track.videoId);button.addEventListener('click',()=>selectTrack(index));
+          playlistControls?.add(track,index);
+          try{const saved=JSON.parse(localStorage.getItem(lyricLeadStorageKey)||'{}');if(validLyricLead(saved?.[track.videoId]))lyricLeadOverrides[track.videoId]=saved[track.videoId]}catch{}
+        }
+        playlistOrder.append(ids,restore);
+        $('playlistCount').textContent=`${tracks.length} / ${tracks.length} CONNECTED`;
+        $('playlist').setAttribute('aria-label',`전체 ${tracks.length}곡 재생목록`);
+        renderCatalogState();
+        if(tracks.length&&(wasEmpty||(restore&&!playbackTouched&&lyricRequest<=1&&playlistOrder.ids[0]!==currentTrack()?.videoId))){
+          selectTrack(tracks.findIndex(track=>track.videoId===playlistOrder.ids[0]),false);
+        }
+        refreshLeadSettings();
+      },syncTracks(updates,options={}){
+        const additions=[];
+        for(const patch of updates){
+          const index=tracks.findIndex(track=>track.videoId===patch.videoId);
+          if(index<0){additions.push(patch);continue}
+          const track=tracks[index];
+          if(!patch.syncnote||patch.revision===track.revision)continue;
+          const lead=track.lyricLeadSeconds,cover=track.cover,coverAlt=track.coverAlt;
+          Object.assign(track,patch);delete track.review;
+          if(!track.custom){track.lyricLeadSeconds=lead;track.cover=cover;track.coverAlt=coverAlt}
+          const button=$(`track${index}`),name=button.querySelector?.('.track-name'),artist=button.querySelector?.('.track-note');
+          if(name)name.textContent=track.title;if(artist)artist.textContent=track.artist;
+          const position=playlistOrder.ids.indexOf(track.videoId)+1;button.setAttribute('aria-label',`${position}번 곡 ${track.title} 재생`);
+          const option=[...$('lyricLeadTrack').children].find(item=>item.value===track.videoId);if(option)option.textContent=`${position}. ${track.title}`;
+          if(index===activeTrack){
+            $('lyricsTitle').textContent=track.title;$('videoArtist').textContent=track.artist;
+            document.title=`${window.RadioTheme?.titlePrefix||'Music Room'} · ${track.title}`;
+            loadLyrics(track,++lyricRequest);
+          }
+        }
+        this.addTracks(additions,options);
+      },pause(){audio.pause()},current(){return currentTrack()?{videoId:currentTrack().videoId,title:currentTrack().title}:null}};
+    })();
+  </script>
+  <script id="themeController">
+    (()=>{
+      const families=[
+        {id:'christmas',name:'크리스마스',icon:'✦',hint:'성탄의 색감과 눈 내림',title:'Christmas Room',brand:'THE CHRISTMAS ROOM',date:'12월 24일 · EVE PLAYLIST',eyebrow:'Merry Christmas',description:'우리에게 오신 예수님을 찬양하며, 성탄의 기쁨을 함께 나눠요.',footer:'THE CHRISTMAS ROOM · MUSIC FOR A WARMER NIGHT',palettes:[
+          {id:'holly',name:'홀리 레드',hint:'그린 · 레드 · 크림',page:['#0d2119','#294c38','#193629'],player:['#702c2d','#481c22'],lyric:'#fff4df',ink:'#e6e8d8',muted:'#b4c1b0',accent:'#d9bb7b'},
+          {id:'nordic',name:'노르딕 레드',hint:'스노우 · 크랜베리 · 아이보리',page:['#f1eee5','#fffdf7','#e3e6e0'],player:['#9b2437','#651b2c'],lyric:'#fff9ef',ink:'#49282e',muted:'#72595d',accent:'#91283c'},
+          {id:'evergreen',name:'에버그린 골드',hint:'샴페인 · 전나무 · 골드 크림',page:['#e2c98f','#f2dfad','#d3b36e'],player:['#1b4b3b','#103529'],lyric:'#fff1cc',ink:'#263d30',muted:'#536049',accent:'#264d37'},
+          {id:'rose',name:'로즈 노엘',hint:'블러시 핑크 · 버건디 · 크림',page:['#ebc5c8','#f7e2db','#dba9b1'],player:['#61243f','#3f1b30'],lyric:'#fff1e5',ink:'#50243a',muted:'#765061',accent:'#752d4d'}
+        ]},
+        {id:'cafe',name:'따뜻한 카페',icon:'☕',hint:'잔잔한 음악과 따뜻한 조명',title:'Cafe Room',brand:'THE CAFE ROOM',date:'COFFEE & PLAYLIST',eyebrow:'A little warmth.',description:'잠시 쉬어가는 시간, 좋아하는 음악과 함께해요.',footer:'THE CAFE ROOM · TAKE YOUR TIME',palettes:[
+          {id:'latte',name:'라떼 크림',hint:'크림 · 월넛 · 아이보리',page:['#e8dcc8','#faf2e3','#d7bea0'],player:['#584336','#30261f'],lyric:'#fff3df',ink:'#3d3026',muted:'#705c49',accent:'#805335'},
+          {id:'mocha',name:'모카 브라운',hint:'에스프레소 · 모카 · 크림',page:['#231b17','#49382a','#1a1512'],player:['#614833','#3d2b21'],lyric:'#fff1d9',ink:'#f4e5d0',muted:'#c9b59d',accent:'#e3bc83'},
+          {id:'caramel',name:'카라멜',hint:'오트 · 카라멜 · 바닐라',page:['#e6cba2','#f7e8ca','#d5ad75'],player:['#70452d','#432e23'],lyric:'#fff4dc',ink:'#493321',muted:'#74563c',accent:'#81512c'}
+        ]},
+        {id:'night',name:'잔잔한 밤',icon:'☾',hint:'고요한 밤과 은은한 별빛',title:'Night Room',brand:'THE NIGHT ROOM',date:'AFTER HOURS PLAYLIST',eyebrow:'Stay a little longer.',description:'하루의 끝에서, 마음에 남는 노래를 들어요.',footer:'THE NIGHT ROOM · MUSIC AFTER DARK',palettes:[
+          {id:'midnight',name:'미드나이트',hint:'네이비 · 미드나이트 · 아이보리',page:['#090f20','#1d2b48','#0c1426'],player:['#21304d','#131d33'],lyric:'#f4f0e6',ink:'#ecedf5',muted:'#b1bbd0',accent:'#c1cfee'},
+          {id:'moonlight',name:'문라이트 블루',hint:'인디고 · 블루 · 실버',page:['#17243b','#304d6c','#111d32'],player:['#294260','#172d49'],lyric:'#edf5ff',ink:'#edf5ff',muted:'#b8cde1',accent:'#bdddf4'},
+          {id:'violet',name:'퍼플 아워',hint:'플럼 · 바이올렛 · 라벤더',page:['#21182e','#433253','#171321'],player:['#473353','#2c223b'],lyric:'#f6edff',ink:'#f4e9fb',muted:'#ccb9d9',accent:'#e0c2ee'}
+        ]},
+        {id:'forest',name:'숲과 햇살',icon:'❋',hint:'싱그러운 숲과 부드러운 빛',title:'Forest Room',brand:'THE FOREST ROOM',date:'SLOW DAYS PLAYLIST',eyebrow:'Breathe with the music.',description:'초록빛 쉼처럼, 음악과 함께 천천히 머물러요.',footer:'THE FOREST ROOM · ROOM TO BREATHE',palettes:[
+          {id:'sage',name:'세이지',hint:'세이지 · 모스 · 크림',page:['#dce4d2','#f2f4e9','#bfd0b6'],player:['#3e5845','#263b30'],lyric:'#f5f3dc',ink:'#2d4033',muted:'#56694f',accent:'#3c6549'},
+          {id:'deep-forest',name:'딥 포레스트',hint:'깊은 숲 · 소나무 · 아이보리',page:['#10271f','#284c38','#10251f'],player:['#315440','#1d3b2d'],lyric:'#eff5dc',ink:'#e7f0dd',muted:'#b1c8ac',accent:'#d1dfad'},
+          {id:'olive',name:'올리브',hint:'샌드 · 올리브 · 리넨',page:['#e5e0c5','#f4efd9','#cecca8'],player:['#50583a','#333f2b'],lyric:'#fbf5df',ink:'#3c4330',muted:'#65694e',accent:'#59623a'}
+        ]},
+        {id:'minimal',name:'미니멀 스테이지',icon:'◯',hint:'장식을 덜고 가사에 집중',title:'Music Room',brand:'THE MUSIC ROOM',date:'SING ALONG PLAYLIST',eyebrow:'Just the music.',description:'한 줄 한 줄, 같은 노래를 함께 불러요.',footer:'THE MUSIC ROOM · SING TOGETHER',palettes:[
+          {id:'charcoal',name:'차콜',hint:'차콜 · 블랙 · 화이트',page:['#16181b','#16181b','#16181b'],player:['#22262b','#22262b'],lyric:'#f5f5f5',ink:'#f1f1f1',muted:'#b9bdc2',accent:'#e4e5e7'},
+          {id:'paper',name:'페이퍼 잉크',hint:'페이퍼 · 잉크 · 화이트',page:['#efeeeb','#efeeeb','#efeeeb'],player:['#24282c','#24282c'],lyric:'#faf9f6',ink:'#282c30',muted:'#646970',accent:'#31373d'},
+          {id:'slate',name:'슬레이트',hint:'스톤 · 슬레이트 · 화이트',page:['#cbd0d5','#cbd0d5','#cbd0d5'],player:['#34414f','#34414f'],lyric:'#f5f8fb',ink:'#273443',muted:'#526171',accent:'#344b64'}
+        ]}
+      ];
+      const $=id=>document.getElementById(id),root=document.documentElement,storageKey=(window.radioStorageKey?.('radio-appearance-v1')||'radio-appearance-v1');
+      const status=$('themeStorageStatus'),familyInputs=[],paletteOptions=[];
+      let state={family:window.RadioCatalog?.settings?.appearance?.family||'christmas',palettes:Object.fromEntries(families.map(family=>[family.id,family.palettes[0].id]))};
+      try{
+        const legacy=window.RadioCatalog?null:localStorage.getItem('christmas-radio-theme');
+        if(families[0].palettes.some(palette=>palette.id===legacy))state.palettes.christmas=legacy;
+        const saved=JSON.parse(localStorage.getItem(storageKey)||'null')||window.RadioCatalog?.settings?.appearance;
+        if(saved&&typeof saved==='object'){
+          if(families.some(family=>family.id===saved.family))state.family=saved.family;
+          for(const family of families){
+            const id=saved.palettes?.[family.id];
+            if(family.palettes.some(palette=>palette.id===id))state.palettes[family.id]=id;
+          }
+        }
+      }catch{}
+      const element=(tag,className,text)=>{const node=document.createElement(tag);node.className=className;if(text!==undefined)node.textContent=text;return node};
+      function paint(node,palette,family){
+        const [base,glow,shade]=palette.page;
+        const background=family.id==='minimal'?base:`radial-gradient(ellipse at 12% 14%,${glow} 0,transparent 60%),radial-gradient(ellipse at 85% 90%,${shade} 0,transparent 60%),${base}`;
+        const values={'--radio-page-background':background,'--radio-player-background':`linear-gradient(145deg,${palette.player[0]},${palette.player[1]})`,'--radio-player-color':palette.player[1],'--radio-lyric-color':palette.lyric,'--page-text':palette.ink,'--page-muted':palette.muted,'--page-accent':palette.accent};
+        for(const [name,value] of Object.entries(values))node.style.setProperty(name,value);
+      }
+      function chooseFamily(id){
+        state={...state,family:id};apply();save();
+      }
+      function choosePalette(family,id){
+        if(state.family!==family.id)return;
+        state={...state,palettes:{...state.palettes,[family.id]:id}};apply();save();
+      }
+      for(const family of families){
+        const label=element('label','atmosphere-option'),icon=element('span','atmosphere-icon',family.icon),copy=element('span',''),choice=element('span','theme-choice'),input=element('input','');
+        input.type='radio';input.name='radioAtmosphere';input.value=family.id;input.setAttribute('aria-label',family.name);
+        input.addEventListener('change',()=>{if(input.checked)chooseFamily(family.id)});
+        icon.setAttribute('aria-hidden','true');paint(label,family.palettes[0],family);
+        choice.append(input,element('span','',family.name));copy.append(choice,element('span','theme-description',family.hint));label.append(icon,copy);
+        $('atmosphereOptions').append(label);familyInputs.push(input);
+        for(const palette of family.palettes){
+          const label=element('label','theme-option'),preview=element('span','theme-preview'),panel=element('span','theme-preview-panel'),copy=element('span',''),choice=element('span','theme-choice'),input=element('input','');
+          input.type='radio';input.name='radioPalette';input.value=palette.id;input.setAttribute('aria-label',palette.name);
+          input.addEventListener('change',()=>{if(input.checked)choosePalette(family,palette.id)});
+          preview.setAttribute('aria-hidden','true');paint(preview,palette,family);panel.append(element('b','','함께 노래해'));preview.append(panel);
+          choice.append(input,element('span','',palette.name));copy.append(choice,element('span','theme-description',palette.hint));label.append(preview,copy);
+          $('paletteOptions').append(label);paletteOptions.push({family:family.id,label,input});
+        }
+      }
+      function apply(){
+        const family=families.find(item=>item.id===state.family),palette=family.palettes.find(item=>item.id===state.palettes[family.id]);
+        root.dataset.atmosphere=family.id;root.dataset.theme=palette.id;paint(root,palette,family);
+        root.style.setProperty('--gold',family.id==='christmas'?'#d9bb7b':palette.lyric);
+        familyInputs.forEach(input=>{input.checked=input.value===family.id});
+        paletteOptions.forEach(option=>{
+          const visible=option.family===family.id;option.label.hidden=!visible;option.input.disabled=!visible;
+          option.input.checked=visible&&option.input.value===palette.id;
+        });
+        $('paletteSettingsTitle').textContent=`${family.name}의 색상`;
+        $('paletteOptions').setAttribute('aria-label',`${family.name} 색상`);
+        $('christmasEffects').hidden=family.id!=='christmas';
+        $('brandButton').textContent=`${family.icon} ${family.brand}`;$('brandButton').setAttribute('aria-label',family.brand);
+        $('roomDate').textContent=family.date;$('roomEyebrow').textContent=family.eyebrow;
+        $('roomDescription').textContent=family.description;$('roomFooter').textContent=family.footer;
+        $('playlistPanel').setAttribute('aria-label',family.id==='christmas'?'음악 플레이리스트':'플레이리스트');
+        window.RadioTheme={titlePrefix:family.title};document.title=`${family.title} · ${$('lyricsTitle').textContent}`;
+        document.dispatchEvent(new Event('radio-theme-change'));
+      }
+      function save(){
+        try{localStorage.setItem(storageKey,JSON.stringify(state));status.hidden=true;status.textContent=''}
+        catch{status.textContent='테마는 적용됐지만 저장할 수 없어요. 새로고침하면 이전 설정으로 돌아갈 수 있어요.';status.hidden=false}
+      }
+      apply();
+    })();
+  </script>
+  <script src="./admin-tabs.js"></script>
+  <script src="./song-library.js"></script>
+  <script src="./syncnote.js"></script>
+  <script src="./font-settings.js"></script>
+  <script id="snowController">
+    (()=>{
+      const root=document.documentElement;
+      const control=document.getElementById('snowEnabled');
+      const label=document.getElementById('snowLabel');
+      const hint=document.getElementById('snowPreferenceHint');
+      const layers=[document.getElementById('snowBackdrop'),document.getElementById('snowPlayer')];
+      const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+      const storageKey=(window.radioStorageKey?.('christmas-radio-snow')||'christmas-radio-snow');
+      let enabled=window.RadioCatalog?.settings?.snow??true,built=false;
+      try{const saved=localStorage.getItem(storageKey);if(saved!==null)enabled=saved!=='off'}catch{}
+      function buildSnow(){
+        layers.forEach((layer,index)=>{
+          const count=index===0?90:80,fragment=document.createDocumentFragment();
+          for(let i=0;i<count;i++){
+            const flake=document.createElement('span');flake.className='snowflake';
+            // Smaller distant flakes drift slowly; larger nearby flakes fall faster.
+            const depth=Math.random(),duration=44-depth*23+Math.random()*6,swayDuration=6+Math.random()*6;
+            const styles={
+              '--snow-left':`${(i+.15+Math.random()*.7)/count*100}%`,
+              '--snow-size':`${1.7+depth*4.3}px`,
+              '--snow-aspect':String(.75+Math.random()*.3),
+              '--snow-alpha':String(.25+depth*.4),
+              '--snow-blur':`${.2+depth*.7}px`,
+              '--snow-drift':`${8+depth*10+Math.random()*8}px`,
+              '--snow-sway-duration':`${swayDuration}s`,
+              '--snow-sway-delay':`${-Math.random()*swayDuration*2}s`,
+              '--snow-duration':`${duration}s`,
+              '--snow-delay':`${-Math.random()*duration}s`,
+            };
+            for(const [name,value] of Object.entries(styles))flake.style.setProperty(name,value);
+            fragment.appendChild(flake);
+          }
+          layer.appendChild(fragment);
+        });
+        built=true;
+      }
+      function render(){
+        const christmas=!root.dataset.atmosphere||root.dataset.atmosphere==='christmas';
+        const visible=christmas&&enabled&&!reducedMotion.matches;
+        if(visible&&!built)buildSnow();
+        layers.forEach(layer=>{layer.hidden=!visible});
+        control.disabled=reducedMotion.matches;
+        control.checked=visible;
+        hint.textContent=reducedMotion.matches?'기기의 동작 줄이기 설정에 따라 꺼져 있어요.':'변경하면 바로 적용되고 저장돼요.';
+        label.textContent=visible?'켬':'끔';
+        root.dataset.snowPaused=String(document.hidden||!visible);
+      }
+      control.addEventListener('change',()=>{
+        enabled=control.checked;
+        try{localStorage.setItem(storageKey,enabled?'on':'off')}catch{}
+        render();
+      });
+      reducedMotion.addEventListener('change',render);
+      document.addEventListener('radio-theme-change',render);
+      document.addEventListener('visibilitychange',render);
+      render();
+    })();
+  </script>
+  <script id="fullscreenController">
+    (()=>{
+      const root=document.documentElement;
+      const button=document.getElementById('fullscreenButton');
+      const status=document.getElementById('screenModeStatus');
+      let active=false,nativeActive=false,requestVersion=0,previousScroll=0;
+      function setMode(enabled){
+        if(enabled===active)return;
+        if(enabled)previousScroll=window.scrollY;
+        active=enabled;root.classList.toggle('singing-mode',enabled);
+        const name=enabled?'전체화면 닫기':'전체화면 가사 보기';
+        button.setAttribute('aria-pressed',String(enabled));
+        button.setAttribute('aria-label',name);button.setAttribute('title',enabled?'전체화면 닫기 · Esc':name);
+        status.textContent=enabled?'전체화면 가사 모드입니다. 닫기 버튼이나 Esc 키로 돌아갑니다.':'';
+        if(enabled)document.getElementById('playerPanel').focus({preventScroll:true});
+        if(!enabled){window.scrollTo(0,previousScroll);button.focus({preventScroll:true})}
+      }
+      async function leave(){
+        ++requestVersion;setMode(false);
+        if(document.fullscreenElement===root){
+          try{await document.exitFullscreen()}
+          catch{if(document.fullscreenElement===root){setMode(true);status.textContent='Esc 키로 전체화면을 닫을 수 있습니다.'}}
+        }
+      }
+      async function enter(){
+        const request=++requestVersion;setMode(true);
+        if(document.fullscreenElement===root){nativeActive=true;return}
+        if(!root.requestFullscreen||document.fullscreenEnabled===false)return;
+        try{
+          await root.requestFullscreen();
+          // Escape can be pressed before the browser finishes entering.
+          if(request!==requestVersion&&!active&&document.fullscreenElement===root)await document.exitFullscreen();
+        }catch{
+          if(active&&request===requestVersion)status.textContent='창 안에서 가사를 크게 표시합니다. Esc 키로 돌아갑니다.';
+        }
+      }
+      button.addEventListener('click',()=>active?leave():enter());
+      document.addEventListener('fullscreenchange',()=>{
+        if(document.fullscreenElement===root){nativeActive=true}
+        else if(nativeActive){nativeActive=false;++requestVersion;setMode(false)}
+      });
+      document.addEventListener('keydown',event=>{if(event.key==='Escape'&&active)void leave()});
+    })();
+  </script>
+</body>
+</html>
