@@ -488,7 +488,7 @@
         status.textContent=message;status.hidden=!message;
       }
       function playbackStatus(){
-        if(lyricsState==='ready'&&!mediaError){const excluded=currentTrack().reviewStatus?.excluded||0;showStatus(excluded?`검토 후 가사 ${excluded}줄 제외`:'')}
+        if(lyricsState==='ready'&&!mediaError){showStatus()}
         if(lyricsState==='pending'&&!mediaError){const review=currentTrack().reviewStatus;showStatus(`가사 싱크 ${review.confirmed}/${review.total}줄 확인 · ${review.pending}줄 검토 필요`)}
       }
       function transportState(mode){
