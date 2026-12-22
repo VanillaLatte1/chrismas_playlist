@@ -113,12 +113,14 @@ def test_utf8_write_and_path_sanitization(tmp_path):
     assert "검토할 가사" in report.read_text(encoding="utf-8")
 
 
-def test_review_preserves_lyrics_and_confidence():
+def test_review_edits_lyrics_and_preserves_original_evidence():
     result = sample()
     edits = [{"line": 1, "start": 15.32, "accepted": True},
              {"line": 2, "start": 20.1, "accepted": True, "text": "바꾼 가사"}]
     reviewed = apply_review(result, edits)
-    assert reviewed["lines"][1]["text"] == "검토할 가사"
+    assert reviewed["lines"][1]["text"] == "바꾼 가사"
+    assert reviewed["lines"][1]["original_text"] == "검토할 가사"
+    assert reviewed["lines"][1]["review_result_before_user"] == result["lines"][1]
     assert reviewed["lines"][1]["status"] == "manual"
     assert result["lines"][1]["start"] is None
 
@@ -224,3 +226,49 @@ def test_partial_tap_batch_checks_confirmed_following_boundary_and_keeps_other_r
     reviewed = apply_tap_review(result, batch)
     assert reviewed["review_summary"]["pending"] == 1
     assert not reviewed["lines"][2]["accepted"]
+
+
+@pytest.mark.parametrize("accepted", [False, True])
+def test_text_only_edit_preserves_evidence_and_roundtrips(tmp_path, accepted):
+    import copy
+    import json
+
+    result = sample()
+    row = result["lines"][0]
+    row.update(accepted=accepted, reviewed_exclusion=not accepted,
+               review_evidence={"method": "asr", "recognized_text": row["text"]})
+    original = copy.deepcopy(result)
+    edits = copy.deepcopy(result["lines"])
+    edits[0]["text"] = "수정한 가사"
+    reviewed = apply_review(result, edits)
+    for key, value in row.items():
+        if key != "text":
+            assert reviewed["lines"][0][key] == value
+    assert reviewed["lines"][0]["review_result_before_user"] == row
+    assert review_token(result) != review_token(reviewed)
+    paths = write_outputs(reviewed, tmp_path, "edited")
+    saved = json.loads(paths[1].read_text(encoding="utf-8"))
+    assert saved["lines"][0]["text"] == "수정한 가사"
+    assert ("[00:15.32]수정한 가사" in paths[0].read_text(encoding="utf-8")) == accepted
+    edits[0]["text"] = "다시 수정"
+    second = apply_review(saved, edits)
+    assert second["lines"][0]["original_text"] == row["text"]
+    assert second["lines"][0]["review_result_before_user"] == row
+    assert len(second["lines"][0]["text_edit_history"]) == 2
+    assert result == original
+
+
+@pytest.mark.parametrize("text", [None, "", "  ", 123, float("nan"), "첫 줄\n둘째 줄", "가사\r", "가사\x00"])
+def test_invalid_text_preserves_files(tmp_path, text):
+    import copy
+
+    result = sample()
+    original = copy.deepcopy(result)
+    paths = write_outputs(result, tmp_path, "edited")
+    before = [p.read_bytes() for p in paths]
+    edits = copy.deepcopy(result["lines"])
+    edits[1]["text"] = text
+    with pytest.raises(ValueError, match="가사는"):
+        write_outputs(apply_review(result, edits), tmp_path, "edited")
+    assert [p.read_bytes() for p in paths] == before
+    assert result == original

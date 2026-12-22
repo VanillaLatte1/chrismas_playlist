@@ -292,9 +292,9 @@ def render_editor():
         # row; height="content" leaves a small vertical scroll area on Windows.
         edited = st.data_editor(data, hide_index=True, key=editor_key, width="stretch",
             height=(len(data) + 1) * 36 + 20, row_height=36,
-            disabled=["line", "text", "candidate_start", "confidence", "status", "matched_text"],
+            disabled=["line", "candidate_start", "confidence", "status", "matched_text"],
             column_config={
-                "line": st.column_config.NumberColumn("행"), "text": st.column_config.TextColumn("원본 가사", width="large"),
+                "line": st.column_config.NumberColumn("행"), "text": st.column_config.TextColumn("가사", width="large", required=True),
                 "start": st.column_config.NumberColumn("시작(초)", min_value=0.0, step=0.01, format="%.2f"),
                 "candidate_start": st.column_config.NumberColumn("참고 후보(초)", format="%.2f"),
                 "confidence": st.column_config.ProgressColumn("매칭 점수", min_value=0, max_value=1, format="%.2f"),
@@ -303,7 +303,7 @@ def render_editor():
                 "matched_text": st.column_config.TextColumn("대응 인식 결과"),
             })
         offset_ms = st.number_input("전체 offset (밀리초, 양수는 늦춤)", value=int(st.session_state.get("offset_ms", 0)), step=10)
-        st.caption("검토 행은 시작 시간을 입력하고 ‘LRC에 포함’을 선택하세요. 점수는 최초 매칭 점수이며 정확도 확률이 아닙니다. 자동 재검토의 근거는 JSON에 별도로 기록됩니다.")
+        st.caption("가사 셀을 더블 클릭해 내용을 수정한 뒤 저장하세요. 검토 행은 시작 시간을 입력하고 ‘LRC에 포함’을 선택하세요. 점수는 최초 매칭 점수이며 정확도 확률이 아닙니다. 자동 재검토의 근거는 JSON에 별도로 기록됩니다.")
         saved = st.form_submit_button("수정 적용 및 파일 저장")
     if saved:
         try:

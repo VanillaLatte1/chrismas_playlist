@@ -243,13 +243,16 @@ def test_single_line_invalid_time_preserves_saved_final(tmp_path, monkeypatch, v
     assert [p.read_bytes() for p in paths] == before
 
 
-@pytest.mark.parametrize("action", ["changed", "archived"])
+@pytest.mark.parametrize("action", ["changed", "changed_text", "archived"])
 def test_single_line_edit_rejects_changed_or_archived_result(tmp_path, monkeypatch, action):
     from modules.lrc_writer import review_token, write_outputs
     app, original, paths, changes = loaded_final_fixture(tmp_path, monkeypatch)
     token = review_token(original)
-    if action == "changed":
-        original["lines"][-1]["start"] = 158.0
+    if action in {"changed", "changed_text"}:
+        if action == "changed_text":
+            original["lines"][-1]["text"] = "다른 화면에서 바꾼 가사"
+        else:
+            original["lines"][-1]["start"] = 158.0
         write_outputs(original, tmp_path / "output", "final")
     else:
         for p in paths:
@@ -382,3 +385,32 @@ def test_new_song_clears_draft_and_adds_separate_result_preserving_saved_song(tm
     assert [path.read_bytes() for path in paths] == before
     app.button(key="saved_result_final").click().run(timeout=20)
     assert app.session_state["result"]["lines"] == loaded_lines
+
+
+@pytest.mark.parametrize("invalid_text", ["", "  ", None, "첫 줄\n둘째 줄"])
+def test_full_editor_saves_text_and_preserves_files_on_invalid_input(tmp_path, monkeypatch, invalid_text):
+    import json
+
+    app, original, paths, _ = loaded_final_fixture(tmp_path, monkeypatch)
+    columns = json.loads(app.get("dataframe")[0].proto.columns)
+    assert not columns["text"].get("disabled", False)
+    editor_key = f"review_editor_final_{app.session_state['review_revision']}"
+    app.session_state[editor_key] = {"edited_rows": {"0": {"text": "수정한 첫 가사"}},
+                                     "added_rows": [], "deleted_rows": []}
+    next(b for b in app.button if b.label == "수정 적용 및 파일 저장").click().run(timeout=20)
+    assert not app.exception and not app.error
+    saved = json.loads(paths[1].read_text(encoding="utf-8"))
+    assert saved["lines"][0]["text"] == "수정한 첫 가사"
+    assert saved["lines"][0]["start"] == original["lines"][0]["start"]
+    assert saved["lines"][0]["accepted"] == original["lines"][0]["accepted"]
+    assert "[00:05.00]수정한 첫 가사" in paths[0].read_text(encoding="utf-8")
+    app.button(key="saved_result_final").click().run(timeout=20)
+    assert app.session_state["result"]["lines"][0]["text"] == "수정한 첫 가사"
+    before = [p.read_bytes() for p in paths]
+    editor_key = f"review_editor_final_{app.session_state['review_revision']}"
+    app.session_state[editor_key] = {"edited_rows": {"0": {"text": invalid_text}},
+                                     "added_rows": [], "deleted_rows": []}
+    next(b for b in app.button if b.label == "수정 적용 및 파일 저장").click().run(timeout=20)
+    assert not app.exception and app.error
+    assert [p.read_bytes() for p in paths] == before
+    assert app.session_state["result"]["lines"][0]["text"] == "수정한 첫 가사"

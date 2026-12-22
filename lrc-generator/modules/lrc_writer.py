@@ -85,13 +85,26 @@ def write_outputs(result: dict, output_dir: Path, name: str, offset_ms: int = 0)
 
 
 def apply_review(result: dict, edits: list[dict]) -> dict:
-    """Keep original text and evidence; change only user-reviewed timing/acceptance."""
+    """Apply lyric and timing edits while retaining original analysis evidence."""
     reviewed = copy.deepcopy(result)
     if len(edits) != len(reviewed["lines"]):
         raise ValueError("수정 표의 행 수가 원본 가사와 다릅니다.")
     for original, edit in zip(reviewed["lines"], edits):
         if int(edit["line"]) != original["line"]:
             raise ValueError("가사 행 순서를 바꿀 수 없습니다.")
+        text = edit.get("text", original["text"])
+        if (not isinstance(text, str) or not text.strip()
+                or text.splitlines() != [text]
+                or any(ord(char) < 32 or ord(char) == 127 for char in text)):
+            raise ValueError(f"{original['line']}행: 가사는 빈칸이나 줄바꿈 없이 한 줄로 입력하세요.")
+        if text != original["text"]:
+            original.setdefault("review_result_before_user", copy.deepcopy(original))
+            original.setdefault("original_text", original["text"])
+            original.setdefault("text_edit_history", []).append({
+                "before": original["text"], "after": text,
+                "recorded_at": datetime.now(timezone.utc).isoformat(),
+            })
+            original["text"] = text
         value = edit.get("start")
         if value is not None:
             value = float(value)
