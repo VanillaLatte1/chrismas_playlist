@@ -314,10 +314,15 @@
   <script id="playlistOrderController">
     (()=>{
       const storageKey=(window.radioStorageKey?.('christmas-radio-playlist-order-v1')||'christmas-radio-playlist-order-v1');
+      const preparedOrder=window.RadioCatalog?.settings?.playlistOrder;
+      const catalogOrder=Array.isArray(preparedOrder)?JSON.stringify(preparedOrder):null;
       function createOrder(ids){
         const known=new Set(ids),listeners=new Set();
         let saved=[];
-        try{saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
+        try{
+          const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
+          saved=catalogOrder===null?value:value?.catalogOrder===catalogOrder?value.ids:[];
+        }catch{}
         let order=[...new Set([...(Array.isArray(saved)?saved:[]).filter(id=>known.has(id)),...ids])];
         return {
           get ids(){return [...order]},
@@ -332,7 +337,7 @@
             if(from<0||!Number.isInteger(to)||to<0||to>=order.length||from===to)return false;
             const next=order.filter(value=>value!==id);next.splice(to,0,id);order=next;
             let saved=true;
-            try{localStorage.setItem(storageKey,JSON.stringify(order))}catch{saved=false}
+            try{localStorage.setItem(storageKey,JSON.stringify(catalogOrder===null?order:{catalogOrder,ids:order}))}catch{saved=false}
             listeners.forEach(listener=>listener({id,position:to,saved}));
             return true;
           }

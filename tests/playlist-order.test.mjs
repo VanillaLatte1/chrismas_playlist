@@ -6,15 +6,28 @@ import { readFile } from 'node:fs/promises';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const controller=html.match(/<script id="playlistOrderController">([\s\S]*?)<\/script>/)[1];
 const key='christmas-radio-playlist-order-v1';
-function model({saved=null,blocked=false}={}){
-  const storage=new Map(saved===null?[]:[[key,saved]]);
-  const context={window:{},localStorage:{
+function model({saved=null,blocked=false,defaults,storage=new Map(saved===null?[]:[[key,saved]])}={}){
+  const context={window:{RadioCatalog:{settings:{playlistOrder:defaults}}},localStorage:{
     getItem(name){if(blocked)throw new Error('blocked');return storage.get(name)??null},
     setItem(name,value){if(blocked)throw new Error('blocked');storage.set(name,value)},
   }};
   vm.runInNewContext(controller,context);
-  return {order:context.window.RadioPlaylist.createOrder(['a','b','c','d']),storage};
+  return {order:context.window.RadioPlaylist.createOrder(defaults||['a','b','c','d']),storage};
 }
+
+test('published default changes replace older personal orders without changing other preferences',()=>{
+  const storage=new Map([[key,'["d","c","b","a"]'],['lyric-leads','{"a":1.2}'],['browser-lyrics','saved timing'],['theme','forest']]);
+  const untouched=[...storage].filter(([name])=>name!==key);
+  const first=model({defaults:['a','b','c','d'],storage});
+  assert.deepEqual([...first.order.ids],['a','b','c','d']);
+  first.order.move('d',0);
+  assert.deepEqual([...model({defaults:['a','b','c','d'],storage}).order.ids],['d','a','b','c']);
+  const updated=model({defaults:['c','a','b'],storage});
+  assert.deepEqual([...updated.order.ids],['c','a','b']);
+  updated.order.move('b',0);
+  assert.deepEqual([...model({defaults:['c','a','b'],storage}).order.ids],['b','c','a']);
+  assert.deepEqual([...storage].filter(([name])=>name!==key),untouched);
+});
 
 test('moves in both directions persist stable IDs and report only actual changes',()=>{
   const {order,storage}=model(),changes=[];order.subscribe(change=>changes.push(change));
