@@ -1,5 +1,6 @@
 import { createWriteStream, constants } from 'node:fs';
-import { copyFile, mkdir, open, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, open, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
@@ -42,6 +43,13 @@ export async function exportRadioSite(destination, { source = root, eventAssets 
       bytes += (await stat(target)).size;
       count++;
     }
+    // Pages caches static files; a changed catalog must use a new script URL.
+    const catalogVersion = createHash('sha256').update(await readFile(join(output, 'playlist-data.js'))).digest('hex').slice(0, 16);
+    const indexPath = join(output, 'index.html');
+    const html = await readFile(indexPath, 'utf8');
+    const versionedHtml = html.replace('src="./playlist-data.js"', `src="./playlist-data.js?v=${catalogVersion}"`);
+    await writeFile(indexPath, versionedHtml);
+    bytes += Buffer.byteLength(versionedHtml) - Buffer.byteLength(html);
     for (const directory of ['fonts', 'fonts/levelup', 'fonts/heejoy', 'fonts/busan-dandi']) {
       for (const entry of await readdir(join(source, directory), { withFileTypes: true })) {
         if (!entry.isFile() || !/license|ofl/i.test(entry.name)) continue;

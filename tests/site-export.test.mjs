@@ -5,6 +5,19 @@ import {join} from 'node:path';
 import {exportRadioSite} from '../scripts/export-site.mjs';
 import {loadCatalog,catalogScript} from '../catalog.mjs';
 import {fixture} from './event-fixture.mjs';
+test('published catalog changes receive a fresh script URL while identical catalogs keep it',async t=>{
+ const h=await fixture(t);
+ await writeFile(join(h.source,'index.html'),'<script src="./playlist-data.js"></script>');
+ const scriptUrl=async output=>(await readFile(join(output,'index.html'),'utf8')).match(/src="([^"]+)"/)[1];
+ await exportRadioSite(h.output,{source:h.source,eventAssets:h.assets});
+ const first=await scriptUrl(h.output);assert.match(first,/^\.\/playlist-data\.js\?v=[a-f0-9]{16}$/);
+ const repeat=join(h.root,'repeat');await exportRadioSite(repeat,{source:h.source,eventAssets:h.assets});
+ assert.equal(await scriptUrl(repeat),first);
+ h.manifest.tracks[0].title='Updated playlist';await writeFile(join(h.assets,'event.json'),JSON.stringify(h.manifest));
+ const changed=join(h.root,'changed');await exportRadioSite(changed,{source:h.source,eventAssets:h.assets});
+ assert.notEqual(await scriptUrl(changed),first);
+ assert.match(await readFile(join(changed,'playlist-data.js'),'utf8'),/Updated playlist/);
+});
 test('empty public export and event export expose only playback assets',async t=>{
  const h=await fixture(t);await exportRadioSite(h.output,{source:h.source});assert.match(await readFile(join(h.output,'playlist-data.js'),'utf8'),/"tracks":\[\]/);assert.ok(!(await readdir(h.output)).includes('audio'));
  const output=join(h.root,'event-site');await exportRadioSite(output,{source:h.source,eventAssets:h.assets});assert.equal(await readFile(join(output,'sample-0.lrc'),'utf8'),'[00:10.00]테스트 가사');
