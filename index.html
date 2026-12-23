@@ -184,6 +184,30 @@
     </div>
     <footer class="foot"><span id="roomFooter">THE CHRISTMAS ROOM · MUSIC FOR A WARMER NIGHT</span></footer>
   </main>
+  <style>
+    .syncnote-tools{padding:16px;border:1px solid #20352d26;border-radius:14px;margin-bottom:12px;background:#183b3005}
+    .syncnote-tools-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:14px}
+    .song-method-badge{padding:4px 8px;border-radius:6px;background:#183b300d;color:#5e6e5d;font-size:11px;font-weight:500}
+    .syncnote-tools .lyric-lead-actions button{min-height:44px;font-family:inherit;transition:background-color .15s,border-color .15s}
+    .syncnote-tools button:disabled{background:#20352d08;border-color:#20352d1a;color:#73806d;cursor:not-allowed;opacity:1}
+    .syncnote-tools button:not(:disabled):hover{box-shadow:0 0 0 2px #183b3020}
+    .song-import{border:1px solid #183b3066;border-radius:14px;background:#fffaf080;overflow:hidden}
+    .song-import summary{display:flex;align-items:center;gap:12px;padding:18px 16px;min-height:76px;list-style:none;cursor:pointer;transition:background-color .15s}
+    .song-import summary::-webkit-details-marker{display:none}
+    .song-import summary:hover,.song-import[open] summary{background:#183b3008}
+    .song-import summary:focus-visible{outline:2px solid var(--pine);outline-offset:-4px;border-radius:13px}
+    .song-import-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:11px;background:var(--pine);color:var(--paper)}
+    .song-import svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .song-import-copy{display:grid;gap:5px;min-width:0;flex:1;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+    .song-import-copy strong{font-size:14px;font-weight:600}.song-import-copy>span{font-size:12px;color:#5e6e5d}
+    .song-import-chevron{flex:0 0 18px;transition:transform .15s}.song-import[open] .song-import-chevron{transform:rotate(180deg)}
+    .song-import .song-form{border:0;border-top:1px solid #20352d26;border-radius:0;padding:18px 16px;background:#fffaf060}
+    .song-form input[type="file"]{padding:8px;font-family:inherit}
+    .song-form input::file-selector-button{min-height:36px;padding:8px 12px;margin-right:10px;border:1px solid #183b3033;border-radius:6px;background:#183b300b;color:var(--pine);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+    .song-form input::file-selector-button:hover{background:#183b3018}
+    @media(max-width:430px){.song-import summary{gap:10px;padding:14px 12px}.song-import-icon{flex-basis:34px;height:34px;border-radius:9px}.song-import-copy strong{font-size:13px}.song-import-copy>span{font-size:11px}.syncnote-tools{padding:14px 12px}.syncnote-tools .lyric-lead-actions{flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){.song-import summary,.song-import-chevron,.syncnote-tools .lyric-lead-actions button{transition:none}}
+  </style>
   <dialog id="fontDialog" class="font-dialog" aria-labelledby="fontDialogTitle">
     <div class="font-dialog-head"><h2 id="fontDialogTitle">관리자 옵션</h2><button id="fontDialogClose" class="font-dialog-close" type="button" aria-label="관리자 옵션 닫기">×</button></div>
     <div class="admin-tabs" role="tablist" aria-label="관리자 설정 분류">
@@ -244,9 +268,18 @@
     <section aria-labelledby="addSongTitle">
       <h3 id="addSongTitle" class="admin-section-title">곡 추가</h3>
       <p id="songStorageHint" class="theme-hint">추가한 곡은 이 브라우저에 저장돼요. 브라우저 데이터를 지우면 함께 삭제돼요.</p>
-      <div class="lyric-lead-actions"><button id="syncnoteNew" class="lyric-lead-save" type="button">싱크노트로 곡 추가</button><button id="syncnoteEdit" type="button">선택한 곡 싱크 편집</button></div>
-      <p id="syncnoteStatus" class="theme-storage-status" role="status" hidden></p>
-      <details><summary class="theme-hint">완성된 음원·LRC 직접 추가</summary><form id="addSongForm" class="song-form">
+      <div class="syncnote-tools">
+        <div class="syncnote-tools-heading"><strong>싱크노트</strong><span class="song-method-badge">로컬 실행 전용</span></div>
+        <p id="syncnoteStatus" class="theme-hint" role="status">싱크노트 연결을 확인하는 중…</p>
+        <div class="lyric-lead-actions"><button id="syncnoteNew" class="lyric-lead-save" type="button" aria-describedby="syncnoteStatus" disabled>싱크노트로 곡 추가</button><button id="syncnoteEdit" type="button" aria-describedby="syncnoteStatus" disabled>선택한 곡 싱크 편집</button></div>
+      </div>
+      <details class="song-import">
+        <summary>
+          <span class="song-import-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></span>
+          <span class="song-import-copy"><strong>완성된 음원·LRC 직접 추가</strong><span>가지고 있는 음원과 가사 파일을 불러오세요.</span></span>
+          <svg class="song-import-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <form id="addSongForm" class="song-form">
         <label for="newSongTitle">곡 제목</label><input id="newSongTitle" type="text" maxlength="120" required>
         <label for="newSongArtist">가수</label><input id="newSongArtist" type="text" maxlength="120" required>
         <label for="newSongAudio">음원 파일</label><input id="newSongAudio" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac,.webm,audio/*" aria-describedby="songAudioHint" required>
@@ -465,7 +498,7 @@
       const currentTrack=()=>tracks[activeTrack];
       function renderCatalogState(){
         const empty=!tracks.length;
-        ['playButton','stopButton','previousTrack','nextTrack','seek','lyricLeadTrack','lyricLeadValue','lyricLeadSave','lyricLeadReset','lyricLeadIncrease','lyricLeadDecrease','syncnoteEdit'].forEach(id=>$(id).disabled=empty);
+        ['playButton','stopButton','previousTrack','nextTrack','seek','lyricLeadTrack','lyricLeadValue','lyricLeadSave','lyricLeadReset','lyricLeadIncrease','lyricLeadDecrease'].forEach(id=>$(id).disabled=empty);
         $('playlistCount').textContent=`${tracks.length} / ${tracks.length} CONNECTED`;
         $('playlist').setAttribute('aria-label',`전체 ${tracks.length}곡 재생목록`);
         if(empty){$('lyricCurrent').textContent='노래를 추가해 주세요';$('lyricsTitle').textContent='나만의 플레이리스트';$('videoArtist').textContent='관리자 옵션 → 노래 설정에서 시작하세요';$('originalVideo').hidden=true;}

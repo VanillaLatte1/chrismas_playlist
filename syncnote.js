@@ -1,6 +1,38 @@
 (()=>{
   const $=id=>document.getElementById(id),dialog=$('syncnoteDialog'),frame=$('syncnoteFrame');
-  let busy=false,lastTarget=undefined,sessionVideoId=null,editorOrigin=null;
+  const newButton=$('syncnoteNew'),editButton=$('syncnoteEdit'),picker=$('lyricLeadTrack'),status=$('syncnoteStatus');
+  const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+  let busy=false,available=false,checking=null,lastTarget=undefined,sessionVideoId=null,editorOrigin=null;
+  const selectedId=()=>picker.value||window.RadioPlayer.current()?.videoId;
+  function updateButtons(){
+    newButton.disabled=!available||busy;
+    editButton.disabled=!available||busy||!selectedId();
+  }
+  function message(text){status.hidden=!text;status.textContent=text}
+  async function checkAvailability(){
+    if(!local){
+      message('웹에서는 싱크노트를 사용할 수 없어요. 로컬 라디오 실행 파일에서 열어 주세요. 완성된 파일은 아래에서 바로 추가할 수 있어요.');
+      updateButtons();return;
+    }
+    if(checking)return checking;
+    available=false;updateButtons();message('싱크노트 연결을 확인하는 중…');
+    checking=(async()=>{
+      try{
+        const response=await fetch('./__syncnote',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(response.status===404){message('싱크노트를 연결하려면 로컬 라디오 실행 파일로 열어 주세요. 완성된 파일은 아래에서 바로 추가할 수 있어요.');return}
+        if(!response.ok)throw new Error();
+        const result=await response.json();
+        available=result.available===true;
+        message(available?'음원을 분석해 새 곡을 추가하거나, 분석한 곡의 가사 싱크를 편집하세요.':result.error||'싱크노트를 찾지 못했습니다. 통합 버전의 전체 폴더로 실행해 주세요.');
+      }catch{
+        message('싱크노트 연결을 확인하지 못했어요. 로컬 라디오 실행 상태를 확인한 뒤 관리자 옵션을 다시 열어 주세요.');
+      }finally{updateButtons()}
+    })();
+    try{await checking}finally{checking=null}
+  }
+  picker.addEventListener('change',updateButtons);
+  new MutationObserver(updateButtons).observe(picker,{childList:true});
+  $('fontDialog').addEventListener('radio-admin-open',checkAvailability);
   function close(){
     if(editorOrigin)frame.contentWindow?.postMessage({type:'radio:pause-editor'},editorOrigin);
     $('fontDialog').close();
@@ -9,13 +41,10 @@
   $('syncnoteClose').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',close);
   async function open(videoId){
-    if(busy)return;
-    if(!['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
-      $('syncnoteStatus').hidden=false;$('syncnoteStatus').textContent='음원 분석은 이 PC의 라디오 실행 파일에서 사용할 수 있어요.';return;
-    }
+    if(busy||!available)return;
     window.RadioPlayer.pause();dialog.showModal();
     // Keep an editing session and its unsaved work when returning to the same song.
-    busy=true;
+    busy=true;updateButtons();
     try{
       if(lastTarget===videoId&&frame.getAttribute('src')){
         if(videoId)return;
@@ -31,8 +60,9 @@
       editorOrigin=url.origin;lastTarget=videoId;sessionVideoId=result.videoId;frame.src=url.href;frame.hidden=false;
       $('syncnoteExternal').href=url.href;$('syncnoteExternal').hidden=false;$('syncnoteLoading').hidden=true;
     }catch(error){$('syncnoteLoading').hidden=false;$('syncnoteLoading').textContent=error.name==='TimeoutError'?'싱크노트를 여는 데 시간이 걸리고 있습니다. 잠시 후 다시 시도해 주세요.':error.message}
-    finally{busy=false}
+    finally{busy=false;updateButtons()}
   }
-  $('syncnoteNew').addEventListener('click',()=>open());
-  $('syncnoteEdit').addEventListener('click',()=>open($('lyricLeadTrack').value||window.RadioPlayer.current().videoId));
+  newButton.addEventListener('click',()=>open());
+  editButton.addEventListener('click',()=>{const videoId=selectedId();if(videoId)return open(videoId)});
+  checkAvailability();
 })();
