@@ -6,12 +6,13 @@
   const selectedId=()=>picker.value||window.RadioPlayer.current()?.videoId;
   function updateButtons(){
     newButton.disabled=!available||busy;
-    editButton.disabled=!available||busy||!selectedId();
+    editButton.disabled=busy||!selectedId();
+    $('lyricEditHint').textContent=available?'선택한 곡의 분석 결과를 싱크노트에서 편집할 수 있어요.':'웹에서도 가사 타이밍을 편집할 수 있어요. 수정 내용은 이 브라우저에 저장돼요.';
   }
   function message(text){status.hidden=!text;status.textContent=text}
   async function checkAvailability(){
     if(!local){
-      message('웹에서는 싱크노트를 사용할 수 없어요. 로컬 라디오 실행 파일에서 열어 주세요. 완성된 파일은 아래에서 바로 추가할 수 있어요.');
+      message('새 음원 분석은 로컬 라디오 실행 파일에서 사용할 수 있어요. 기존 곡의 싱크 편집과 완성된 파일 추가는 웹에서도 가능해요.');
       updateButtons();return;
     }
     if(checking)return checking;
@@ -63,6 +64,10 @@
     finally{busy=false;updateButtons()}
   }
   newButton.addEventListener('click',()=>open());
-  editButton.addEventListener('click',()=>{const videoId=selectedId();if(videoId)return open(videoId)});
+  editButton.addEventListener('click',()=>{
+    const videoId=selectedId();if(!videoId||busy)return;
+    if(available)return open(videoId);
+    return window.RadioLyricEditor.open(videoId);
+  });
   checkAvailability();
 })();

@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const browserLyrics=await readFile(new URL('../browser-lyrics.js',import.meta.url),'utf8');
 const playback=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const playlistController=html.match(/<script id="playlistOrderController">([\s\S]*?)<\/script>/)[1];
 const fullscreen=html.match(/<script id="fullscreenController">([\s\S]*?)<\/script>/)[1];
@@ -40,9 +41,9 @@ async function harness(mode='native',trackIndex=0){
     enterNative();
   };
   document.exitFullscreen=async()=>{document.fullscreenElement=null;listeners.fullscreenchange()};
-  const context=vm.createContext({document,window,console,structuredClone,setInterval(){},
+  const context=vm.createContext({document,window,console,structuredClone,TextEncoder,AbortSignal,setInterval(){},
     fetch:async url=>({ok:true,text:async()=>'[00:10.00]첫 번째 가사\n[00:40.00]두 번째 가사\n[00:50.00]세 번째 가사'})});
-  vm.runInContext(playlistController,context);window.RadioPlaylist.attachControls=()=>{};
+  vm.runInContext(browserLyrics,context);vm.runInContext(playlistController,context);window.RadioPlaylist.attachControls=()=>{};
   vm.runInContext(playback,context);vm.runInContext(fullscreen,context);await flush();
   if(trackIndex){elements.get(`track${trackIndex}`).emit('click');await flush()}
   audio.currentTime=43;await audio.play();audio.emit('timeupdate');

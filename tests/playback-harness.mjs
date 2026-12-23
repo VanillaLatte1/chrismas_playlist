@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const browserLyrics=await readFile(new URL('../browser-lyrics.js',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const playlistController=html.match(/<script id="playlistOrderController">([\s\S]*?)<\/script>/)[1];
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -30,10 +31,11 @@ export function harness({storage=new Map(),storageBlocked=false,tracks=sampleTra
   const pending=[],frames=new Map(),documentListeners={},windowListeners={};let frameId=0;
   const frame=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn())};
   const motion={matches:false,listeners:{},addEventListener(name,fn){this.listeners[name]=fn}};
-  const context={structuredClone,console:{error(){}},
+  const context={structuredClone,TextEncoder,AbortSignal,console:{error(){}},
     localStorage:{
       getItem(key){if(storageBlocked)throw new Error('storage blocked');return storage.get(key)??null},
       setItem(key,value){if(storageBlocked)throw new Error('storage blocked');storage.set(key,value)},
+      removeItem(key){if(storageBlocked)throw new Error('storage blocked');storage.delete(key)},
     },
     window:{RadioCatalog:{tracks,settings},matchMedia:()=>motion,getComputedStyle:element=>({fontSize:`${element.fontSize}px`,opacity:String(element.opacity)}),
       requestAnimationFrame(fn){frames.set(++frameId,fn);return frameId},cancelAnimationFrame(id){frames.delete(id)},
@@ -45,7 +47,7 @@ export function harness({storage=new Map(),storageBlocked=false,tracks=sampleTra
       addEventListener:(event,fn)=>{documentListeners[event]=fn}},
     fetch:url=>new Promise((resolve,reject)=>pending.push({url,resolve,reject})),
   };
-  vm.createContext(context);vm.runInContext(playlistController,context);
+  vm.createContext(context);vm.runInContext(browserLyrics,context);vm.runInContext(playlistController,context);
   let order;
   context.window.RadioPlaylist.attachControls=options=>{order=options.order};
   vm.runInContext(script,context);

@@ -7,7 +7,7 @@ const script=await readFile(new URL('../syncnote.js',import.meta.url),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const response=(data,status=200)=>({ok:status>=200&&status<300,status,json:async()=>data});
 function harness({hostname='127.0.0.1',videoId='sample',fetch=async()=>response({available:true})}={}){
-  const elements=new Map(),calls=[];let paused=0,observer;
+  const elements=new Map(),calls=[],editorCalls=[];let paused=0,observer;
   function element(id){
     if(!elements.has(id))elements.set(id,{value:'',hidden:false,disabled:false,textContent:'',attributes:{},listeners:{},
       addEventListener(type,handler){this.listeners[type]=handler},
@@ -20,29 +20,32 @@ function harness({hostname='127.0.0.1',videoId='sample',fetch=async()=>response(
   element('lyricLeadTrack').value=videoId||'';
   const context={document:{getElementById:element},location:{hostname},URL,AbortSignal,Event,
     MutationObserver:class {constructor(fn){observer=fn}observe(){}},
-    window:{RadioPlayer:{pause(){paused++},current:()=>videoId?{videoId}:null},dispatchEvent(){}},
+    window:{RadioPlayer:{pause(){paused++},current:()=>videoId?{videoId}:null},RadioLyricEditor:{open:id=>editorCalls.push(id)},dispatchEvent(){}},
     fetch:async(...args)=>{calls.push(args);return fetch(...args)},
   };
   vm.runInNewContext(script,context);
-  return {element,calls,changed:()=>observer(),paused:()=>paused};
+  return {element,calls,editorCalls,changed:()=>observer(),paused:()=>paused};
 }
 
-test('hosted site explains local-only tools before clicking and never calls the local bridge',async()=>{
+test('hosted site enables selected-song timing editing without calling the local analysis bridge',async()=>{
   const h=harness({hostname:'example.github.io'});await flush();
-  for(const id of ['syncnoteNew','syncnoteEdit']){
-    assert.equal(h.element(id).disabled,true);
-    await h.element(id).emit('click');
-  }
-  assert.match(h.element('syncnoteStatus').textContent,/웹에서는.*로컬 라디오/);
-  assert.match(h.element('syncnoteStatus').textContent,/아래에서 바로 추가/);
+  assert.equal(h.element('syncnoteNew').disabled,true);
+  assert.equal(h.element('syncnoteEdit').disabled,false);
+  await h.element('syncnoteNew').emit('click');
+  h.element('lyricLeadTrack').value='chosen';
+  await h.element('syncnoteEdit').emit('click');
+  assert.deepEqual(h.editorCalls,['chosen']);
+  assert.match(h.element('syncnoteStatus').textContent,/새 음원 분석은 로컬/);
+  assert.match(h.element('lyricEditHint').textContent,/이 브라우저에 저장/);
   assert.equal(h.calls.length,0);assert.equal(h.paused(),0);
-  h.changed();assert.equal(h.element('syncnoteEdit').disabled,true);
+  h.changed();assert.equal(h.element('syncnoteEdit').disabled,false);
 });
 
-test('local static server without the bridge keeps both tools unavailable',async()=>{
+test('local static server without analysis bridge falls back to web timing editor',async()=>{
   const h=harness({fetch:async()=>response(null,404)});await flush();
   assert.equal(h.element('syncnoteNew').disabled,true);
-  assert.equal(h.element('syncnoteEdit').disabled,true);
+  assert.equal(h.element('syncnoteEdit').disabled,false);
+  await h.element('syncnoteEdit').emit('click');assert.deepEqual(h.editorCalls,['sample']);
   assert.match(h.element('syncnoteStatus').textContent,/로컬 라디오 실행 파일/);
   assert.equal(h.element('syncnoteDialog').open,undefined);
 });

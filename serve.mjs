@@ -9,6 +9,9 @@ import { createSyncnoteBridge } from './syncnote-server.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const baseFiles = new Map([
+  ['/browser-lyrics.js', ['browser-lyrics.js', 'text/javascript; charset=utf-8']],
+  ['/web-lyric-editor.js', ['web-lyric-editor.js', 'text/javascript; charset=utf-8']],
+  ['/web-lyric-editor.css', ['web-lyric-editor.css', 'text/css; charset=utf-8']],
   [
     "/fonts/levelup/LevelUp-Regular.ttf",
     [

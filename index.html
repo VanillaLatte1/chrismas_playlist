@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Music Room · 플레이리스트</title>
+  <link rel="stylesheet" href="./web-lyric-editor.css">
   <style>
     @font-face{font-family:"Pretendard";src:url('./fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
     :root{--radio-font:"Pretendard","Malgun Gothic",sans-serif}
@@ -271,8 +272,10 @@
       <div class="syncnote-tools">
         <div class="syncnote-tools-heading"><strong>싱크노트</strong><span class="song-method-badge">로컬 실행 전용</span></div>
         <p id="syncnoteStatus" class="theme-hint" role="status">싱크노트 연결을 확인하는 중…</p>
-        <div class="lyric-lead-actions"><button id="syncnoteNew" class="lyric-lead-save" type="button" aria-describedby="syncnoteStatus" disabled>싱크노트로 곡 추가</button><button id="syncnoteEdit" type="button" aria-describedby="syncnoteStatus" disabled>선택한 곡 싱크 편집</button></div>
+        <div class="lyric-lead-actions"><button id="syncnoteNew" class="lyric-lead-save" type="button" aria-describedby="syncnoteStatus" disabled>싱크노트로 곡 추가</button></div>
       </div>
+      <div class="lyric-lead-actions"><button id="syncnoteEdit" class="lyric-lead-save" type="button" aria-describedby="lyricEditHint" disabled>선택한 곡 싱크 편집</button></div>
+      <p id="lyricEditHint" class="theme-hint" style="margin-top:8px">가사 타이밍을 편집하고 이 브라우저에 저장할 수 있어요.</p>
       <details class="song-import">
         <summary>
           <span class="song-import-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></span>
@@ -307,6 +310,7 @@
     @media(max-width:640px){.syncnote-dialog{width:calc(100vw - 16px);height:calc(100dvh - 16px)}.syncnote-dialog header{gap:8px;padding:12px}.syncnote-dialog a{display:none}}
   </style>
   <script src="./playlist-data.js"></script>
+  <script src="./browser-lyrics.js"></script>
   <script id="playlistOrderController">
     (()=>{
       const storageKey=(window.radioStorageKey?.('christmas-radio-playlist-order-v1')||'christmas-radio-playlist-order-v1');
@@ -712,7 +716,14 @@
           seek.setAttribute('aria-valuetext',timeKey);$('currentTime').textContent=format(t);renderedTimeKey=timeKey;
         }
       }
-      async function loadLyrics(track,request){
+      async function sourceLyrics(track){
+        if(track.lrcText!==undefined)return track.lrcText;
+        if(!track.lrc)throw new Error('등록된 싱크 가사가 없습니다. 음원과 LRC를 함께 추가해 주세요.');
+        const response=await fetch(track.lrc,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw new Error('가사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return response.text();
+      }
+      async function loadLyrics(track,request,sourceText){
         try{
           if(track.syncnote&&track.reviewStatus?.pending>0){cues=[];lyricsState='pending';playbackStatus();renderAt(playbackTime());return}
           if(track.custom&&!track.lrcText){lyricsState='none';showStatus('등록된 싱크 가사가 없습니다.');renderAt(playbackTime());return}
@@ -725,12 +736,8 @@
             track.reviewStatus=review;
             if(review.pending>0){cues=[];lyricsState='pending';playbackStatus();renderAt(playbackTime());return}
           }
-          let text=track.lrcText;
-          if(text===undefined){
-            const response=await fetch(track.lrc,{cache:'no-store'});
-            if(!response.ok)throw new Error(`HTTP ${response.status}`);
-            text=await response.text();
-          }
+          const original=sourceText??track.lrcText??await sourceLyrics(track);
+          const text=window.RadioLyrics.read(track,original)??original;
           const loaded=parseLrc(text);
           if(request!==lyricRequest)return;
           if(!loaded.length)throw new Error('타임코드가 없습니다');
@@ -835,7 +842,32 @@
           }
         }
         this.addTracks(additions,options);
+      },async lyricsForEditing(videoId){
+        const track=tracks.find(item=>item.videoId===videoId);
+        if(!track)throw new Error('편집할 곡을 선택해 주세요.');
+        if(track.reviewStatus?.pending>0)throw new Error('분석 검토가 끝나지 않은 곡입니다. 싱크노트에서 먼저 검토해 주세요.');
+        const sourceText=await sourceLyrics(track);
+        if(!sourceText.trim())throw new Error('등록된 싱크 가사가 없습니다. 음원과 LRC를 함께 추가해 주세요.');
+        const saved=window.RadioLyrics.read(track,sourceText);
+        return {videoId:track.videoId,title:track.title,artist:track.artist,audio:track.audio,duration:track.duration,
+          sourceText,lrcText:saved??window.RadioLyrics.withInterludes(sourceText,track.interludes,track.duration),
+          hasOverride:saved!==null,lyricLeadSeconds:lyricLeadFor(track)};
+      },async saveEditedLyrics(videoId,lrcText,sourceText){
+        const snapshot=await this.lyricsForEditing(videoId);
+        if(snapshot.sourceText!==sourceText)throw new Error('원본 가사가 바뀌었습니다. LRC로 내려받아 보관한 뒤 편집기를 다시 열어 주세요.');
+        const track=tracks.find(item=>item.videoId===videoId);
+        window.RadioLyrics.save(track,lrcText,sourceText);
+        if(currentTrack()===track)await loadLyrics(track,++lyricRequest,sourceText);
+      },async resetEditedLyrics(videoId){
+        const snapshot=await this.lyricsForEditing(videoId),track=tracks.find(item=>item.videoId===videoId);
+        window.RadioLyrics.remove(track);
+        if(currentTrack()===track)await loadLyrics(track,++lyricRequest,snapshot.sourceText);
+        return {...snapshot,hasOverride:false,lrcText:window.RadioLyrics.withInterludes(snapshot.sourceText,track.interludes,track.duration)};
       },pause(){audio.pause()},current(){return currentTrack()?{videoId:currentTrack().videoId,title:currentTrack().title}:null}};
+      window.addEventListener('storage',event=>{
+        const track=currentTrack();
+        if(track&&(event.key===null||event.key===window.RadioLyrics.keyFor(track)))loadLyrics(track,++lyricRequest);
+      });
     })();
   </script>
   <script id="themeController">
@@ -941,6 +973,7 @@
   </script>
   <script src="./admin-tabs.js"></script>
   <script src="./song-library.js"></script>
+  <script src="./web-lyric-editor.js"></script>
   <script src="./syncnote.js"></script>
   <script src="./font-settings.js"></script>
   <script id="snowController">
