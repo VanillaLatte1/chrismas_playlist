@@ -3,6 +3,7 @@ import { resolve, relative, sep } from 'node:path';
 
 export const emptyCatalog={version:1,id:'music-room',revision:'1',settings:{appearance:{family:'minimal'},playbackMode:'all',font:'pretendard',snow:false},tracks:[]};
 const types={'.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.ogg':'audio/ogg','.flac':'audio/flac','.aac':'audio/aac','.webm':'audio/webm','.lrc':'text/plain; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.json':'application/json; charset=utf-8'};
+const audioTypes=Object.keys(types).filter(ext=>types[ext].startsWith('audio/'));
 export function assetPath(directory,path){
   if(typeof path!=='string'||!/^\.\/[A-Za-z0-9_./-]+$/.test(path)||path.split('/').some(part=>part==='..'||part===''))throw Error('Invalid event asset path');
   const base=realpathSync(directory),target=realpathSync(resolve(base,path));
@@ -28,7 +29,7 @@ export function loadCatalog(directory,{required=false}={}){
     const lead=track.lyricLeadSeconds??.5;
     if(!Number.isFinite(lead)||lead< -3||lead>3||Math.abs(lead*10-Math.round(lead*10))>1e-7)throw Error('Invalid lyric lead');
     const out={videoId:track.videoId,title:track.title,artist:track.artist,duration:track.duration,lyricLeadSeconds:lead,
-      audio:add(track.audio,['.wav','.mp3','.m4a','.ogg','.flac','.aac','.webm']),lrc:add(track.lrc,['.lrc']),cover:add(track.cover,['.svg','.jpg','.jpeg','.png']),coverAlt:track.coverAlt||track.title};
+      audio:add(track.audio,audioTypes),lrc:add(track.lrc,['.lrc']),cover:add(track.cover,['.svg','.jpg','.jpeg','.png']),coverAlt:track.coverAlt||track.title};
     if(track.review)out.review=add(track.review,['.json']);
     if(track.editableResult)results.set('/'+track.lrc.slice(2),assetPath(directory,track.editableResult));
     out.interludes=(track.interludes||[]).map(item=>{
@@ -40,6 +41,9 @@ export function loadCatalog(directory,{required=false}={}){
   const settings=input.settings||{};
   if(typeof settings!=='object'||Array.isArray(settings))throw Error('Invalid event settings');
   if(settings.playbackMode!==undefined&&!['single','all'].includes(settings.playbackMode))throw Error('Invalid playback mode');
+  const targets=settings.meditationTrackIds;
+  if(settings.meditationAudio!==undefined)add(settings.meditationAudio,audioTypes);
+  if(targets!==undefined&&(!Array.isArray(targets)||new Set(targets).size!==targets.length||targets.some(id=>!ids.has(id))))throw Error('Invalid meditation tracks');
   if(settings.font!==undefined&&!['pretendard','busan','levelup','heejoy'].includes(settings.font))throw Error('Invalid event font');
   if(settings.snow!==undefined&&typeof settings.snow!=='boolean')throw Error('Invalid snow preference');
   if(settings.appearance!==undefined&&(!settings.appearance||typeof settings.appearance!=='object'||!['christmas','cafe','night','forest','minimal'].includes(settings.appearance.family)))throw Error('Invalid event atmosphere');

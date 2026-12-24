@@ -93,7 +93,7 @@ def import_record(root: Path, context: dict) -> str | None:
         raise ValueError("곡 식별자가 올바르지 않습니다.")
     audio = Path(context["audioPath"])
     incoming = read_json(Path(context["resultPath"]))
-    if not incoming or not incoming.get("lines"):
+    if not incoming or not isinstance(incoming.get("lines"), list):
         raise ValueError("이 곡의 분석 결과가 없습니다. 싱크노트에서 먼저 분석하세요.")
     expected = incoming.get("source", {}).get("audio_sha256")
     if expected and file_hash(audio) != expected:

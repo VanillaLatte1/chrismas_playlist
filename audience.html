@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko" class="singing-mode">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관객 화면</title>
+  <style id="radioStyles"></style>
+  <style>
+    html {background:#10241e;user-select:none}
+    :fullscreen {cursor:none}
+    #playerPanel[hidden] {display:none}
+    #playerPanel {overflow:hidden}
+    #albumCover {width:min(13vh,18vw);height:min(13vh,18vw);margin-bottom:1.6vh}
+    #lyricsTitle {font-size:min(4.2vw,5vh,60px);text-wrap:balance}
+    #videoArtist {font-size:min(3vw,2.6vh,32px);margin-top:.7vh;overflow-wrap:anywhere}
+    #lyricStage {--lyric-gap:2vh;padding:2vh 0 0;max-width:none;line-height:1.5}
+    #lyricStage p {text-wrap:balance}
+    #playerPanel[data-meditation="true"] > * {opacity:0;transition:opacity 1.5s ease;pointer-events:none}
+    @media(prefers-reduced-motion:reduce){#playerPanel[data-meditation="true"] > * {transition:none}}
+    @media(max-height:420px) { #albumCover {display:none} }
+  </style>
+</head>
+<body>
+  <div id="snowBackdrop" class="snow-field" aria-hidden="true" hidden></div>
+  <main id="playerPanel" class="player-panel" hidden>
+    <div class="now-playing">
+      <img id="albumCover" class="album-cover" alt="" draggable="false">
+      <div class="song-heading">
+        <h2 id="lyricsTitle"></h2>
+        <p id="videoArtist" class="video-artist"></p>
+      </div>
+    </div>
+    <div id="lyricStage" class="lyric-stage" aria-live="polite">
+      <p id="lyricPrev" class="lyric-prev"></p>
+      <p id="lyricCurrent" class="lyric-current"></p>
+      <p id="lyricNext" class="lyric-next"></p>
+    </div>
+  </main>
+  <script src="./font-settings.js"></script>
+  <script src="./snow.js"></script>
+  <script>
+    const panel=document.getElementById('playerPanel');
+    const stage=document.getElementById('lyricStage');
+    let scale=100;
+    // Use the projector's dimensions. Shrink wrapped lines only when they would clip.
+    function fitLyrics(percent=scale){
+      scale=percent;
+      if(panel.hidden)return;
+      let pixels=Math.min(innerWidth*.048,innerHeight*.072,96)*percent/100;
+      stage.style.setProperty('--lyric-size',pixels+'px');
+      while(panel.scrollHeight>panel.clientHeight+1&&pixels>10){
+        pixels*=.93;
+        stage.style.setProperty('--lyric-size',pixels+'px');
+      }
+    }
+    addEventListener('resize',()=>fitLyrics());
+    document.fonts.addEventListener('loadingdone',()=>fitLyrics());
+    // Measure here because a projector and the operator's display can wrap at different words.
+    function measureLines(){
+      if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
+      return Array.from(stage.children,line=>{
+        const box=line.getBoundingClientRect(),style=getComputedStyle(line);
+        return {center:box.top+box.height/2,size:parseFloat(style.fontSize),opacity:style.opacity};
+      });
+    }
+    function advanceLines(previous){
+      for(const animation of stage.getAnimations({subtree:true}))animation.cancel();
+      const current=measureLines();
+      if(!current)return;
+      Array.from(stage.children).forEach((line,index)=>{
+        if(!line.textContent)return;
+        const from=previous[index+1],to=current[index];
+        const shift=from?from.center-to.center:8;
+        const ratio=from?from.size/to.size:1;
+        line.animate([
+          {transform:'translateY('+shift+'px) scale('+ratio+')',opacity:from?.opacity??0},
+          {transform:'none',opacity:to.opacity}
+        ],{duration:280,easing:'cubic-bezier(.25,.1,.25,1)'});
+      });
+    }
+    async function toggleScreen(){
+      try{
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      }catch{/* Browser fullscreen (F11) remains available from the keyboard. */}
+    }
+    document.addEventListener('dblclick',toggleScreen);
+    document.addEventListener('keydown',event=>{
+      if(!event.repeat&&['f','F','Enter'].includes(event.key))toggleScreen();
+    });
+
+    const cover=document.getElementById('albumCover');
+    let lastWeather='';
+    function renderAudience(frame){
+      if(frame.styles)document.getElementById('radioStyles').textContent=frame.styles;
+      const root=document.documentElement;
+      for(const key of ['font','theme','atmosphere'])root.dataset[key]=frame[key];
+      for(const [name,value] of Object.entries(frame.colors))root.style.setProperty(name,value);
+      const weather=JSON.stringify([frame.atmosphere,frame.snow]);
+      if(weather!==lastWeather){window.applySnow?.(frame.snow);lastWeather=weather}
+      const [before,current,next]=stage.children;
+      const advance=frame.state&&cover.src===frame.cover&&next.textContent&&
+        next.textContent===frame.lines[1].text&&current.textContent===frame.lines[0].text&&
+        current.textContent!==frame.lines[1].text;
+      const previous=advance?measureLines():null;
+      panel.hidden=!frame.hasSong;
+      panel.dataset.meditation=String(Boolean(frame.meditation));
+      panel.setAttribute('aria-hidden',String(Boolean(frame.meditation)));
+      if(frame.hasSong&&cover.src!==frame.cover)cover.src=frame.cover;
+      cover.alt=frame.alt;
+      document.getElementById('lyricsTitle').textContent=frame.title;
+      document.getElementById('videoArtist').textContent=frame.artist;
+      stage.dataset.state=frame.state;
+      frame.lines.forEach(({text,instrumental},i)=>{
+        const line=stage.children[i];
+        line.dataset.instrumental=String(instrumental);
+        if(line.textContent!==text)line.textContent=text;
+      });
+      fitLyrics(frame.size);
+      if(previous)advanceLines(previous);
+    }
+
+    function connectApp(id){
+      const url='/__audience/'+id+'/display';
+      const events=new EventSource(url);
+      let timeout;
+      function closeDisplay(){
+        clearTimeout(timeout);
+        events.close();
+        panel.hidden=true;
+        window.close();
+      }
+      function reportScreen(){
+        fetch(url,{method:'POST',headers:{'X-Radio-Audience':'1','Content-Type':'application/json'},
+          body:JSON.stringify({type:'screen',fullscreen:Boolean(document.fullscreenElement)})}).catch(()=>{});
+      }
+      document.addEventListener('fullscreenchange',reportScreen);
+      events.onmessage=event=>{
+        const data=JSON.parse(event.data);
+        if(data.type==='connected'){
+          clearTimeout(timeout);
+          reportScreen();
+        }else if(data.type==='disconnected'){
+          clearTimeout(timeout);
+          timeout=setTimeout(closeDisplay,8000);
+        }else if(data.type==='render'){
+          clearTimeout(timeout);
+          renderAudience(data);
+        }else if(data.type==='focus')window.focus();
+        else if(data.type==='close')closeDisplay();
+      };
+      events.onerror=()=>{panel.hidden=true};
+    }
+    const id=location.hash.slice(1);
+    if(/^[a-f0-9-]{36}$/.test(id))connectApp(id);
+    else{
+      // Reattach to the operator after either window reloads on a static site.
+      let connectedTo;
+      function connect(){
+        if(!window.opener||opener.closed){panel.hidden=true;return}
+        try{
+          const attach=opener.connectAudience;
+          if(attach&&attach!==connectedTo){attach(window);connectedTo=attach}
+        }catch{panel.hidden=true}
+      }
+      connect();
+      setInterval(connect,1000);
+    }
+  </script>
+</body>
+</html>

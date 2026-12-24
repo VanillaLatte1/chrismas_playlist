@@ -12,7 +12,7 @@ await exportRadioSite(app,{source:root,eventAssets});
 const lifecycle=`<script>
 (()=>{
  const connection=new EventSource('./__portable-events');
- const stopped=()=>{connection.close();const audio=document.getElementById('audio');audio.pause();const status=document.getElementById('lyricsStatus');status.hidden=false;status.textContent='라디오가 종료되었습니다. 실행 파일을 다시 여세요.';};
+ const stopped=()=>{connection.close();window.RadioPlayer.pause();const status=document.getElementById('lyricsStatus');status.hidden=false;status.textContent='라디오가 종료되었습니다. 실행 파일을 다시 여세요.';};
  connection.addEventListener('shutdown',stopped);connection.onerror=stopped;
 })();
 </script>`;
@@ -30,7 +30,7 @@ if(event.catalog.tracks.length){
  }
  await writeFile(join(app,'event.json'),JSON.stringify(manifest,null,2));
 }
-for(const path of ['serve.mjs','catalog.mjs','song-library-server.mjs','syncnote-server.mjs'])await copyFile(join(root,path),join(app,path));
+for(const path of ['serve.mjs','catalog.mjs','song-library-server.mjs','syncnote-server.mjs','audience-server.mjs'])await copyFile(join(root,path),join(app,path));
 // Ship source/UI only. Models and Python dependencies are installed separately.
 async function copySyncnote(directory=''){
   for(const entry of await readdir(join(root,'lrc-generator',directory),{withFileTypes:true})){

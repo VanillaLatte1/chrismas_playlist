@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Music Room · 플레이리스트</title>
   <link rel="stylesheet" href="./web-lyric-editor.css">
-  <style>
+  <style id="radioStyles">
     @font-face{font-family:"Pretendard";src:url('./fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
     :root{--radio-font:"Pretendard","Malgun Gothic",sans-serif}
     :root[data-font="levelup"]{--radio-font:"Radio LevelUp","Pretendard",sans-serif}
@@ -153,12 +153,74 @@
     @media(max-width:430px){.atmosphere-options{grid-template-columns:minmax(0,1fr)}.atmosphere-option:last-child{grid-column:auto}.theme-palette-section{padding:12px}.admin-tabs [role="tab"]{padding:8px 4px;font-size:13px}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
     .admin-tabs{display:flex;gap:6px;border-bottom:1px solid #20352d26;margin-bottom:20px;padding-bottom:8px}.admin-tabs [role="tab"]{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:14px;font-weight:600}.admin-tabs [aria-selected="true"]{background:var(--pine);color:var(--paper)}.font-dialog [hidden]{display:none!important}.font-dialog :is(button,input,select):focus-visible{outline:2px solid var(--pine);outline-offset:3px}.song-form{display:grid;gap:10px;padding:16px;border:1px solid #20352d26;border-radius:12px}.song-form label{font-size:13px;font-weight:600}.song-form input{width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid #20352d40;border-radius:8px;background:#fffaf0;color:var(--ink);font-size:14px}.song-form input[type="file"]{font-size:12px}.song-form .theme-hint{margin:0 0 6px}.song-form .optional{font-size:11px;font-weight:400;color:#5e6e5d}.song-submit{justify-self:start;min-height:44px;padding:10px 20px;border:0;border-radius:999px;background:var(--pine);color:var(--paper);font-size:13px}.song-form .theme-storage-status{margin:0;overflow-wrap:anywhere}
+    .audience-tools{display:flex;align-items:center;gap:8px;letter-spacing:0}
+    .audience-tools button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;border:1px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:999px;background:transparent;color:var(--page-text,var(--paper));padding:0 15px;font-size:13px;font-weight:600;white-space:nowrap}
+    .audience-tools button:hover,.audience-tools button[data-connected="true"]{background:color-mix(in srgb,currentColor 10%,transparent)}
+    .audience-tools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    #audienceClose{width:36px;padding:0}
+    #audienceClose[hidden],#audienceStatus[hidden]{display:none}
+    #audienceStatus{font-size:12px;line-height:1.5;letter-spacing:0;text-align:right;word-break:keep-all}
+    .top .date{margin-left:auto}
+    .top:has(#audienceStatus:not([hidden])) .date{display:none}
+    .top:has(#audienceStatus:not([hidden])) .brand{flex-shrink:0}
+    .audience-size{display:flex;align-items:center;gap:14px}
+    .audience-size input{flex:1;min-width:0;accent-color:var(--pine)}
+    .audience-size output{font-size:14px;font-variant-numeric:tabular-nums}
+    #remoteToggle[hidden],#remotePanel [hidden]{display:none}
+    #remoteToggle[aria-expanded=true]{background:#fffaf01c;border-color:currentColor}
+    #remotePanel{position:fixed;z-index:30;right:24px;bottom:24px;width:min(274px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:#fffaf0;border:1px solid #d9bb7b94;border-radius:18px;background:linear-gradient(140deg,#1c4539,#102c24);box-shadow:0 10px 35px #0005,0 2px 8px #0002;font:500 14px/1.45 var(--radio-font,"Pretendard"),sans-serif;letter-spacing:0}
+    #remotePanel:has(#remoteBody[hidden]){width:min(210px,100vw - 24px)}
+    #remotePanel button{color:inherit;border:0;background:none;padding:0;font:inherit}
+    #remotePanel :focus-visible{outline:2px solid #ffe6ab;outline-offset:2px}
+    .remote-head,.remote-line,#remoteGrip,#meditationButton{display:flex;align-items:center}
+    .remote-head{padding:6px 8px 6px 16px}
+    #remoteGrip{align-self:stretch;flex:1;gap:9px;cursor:grab;user-select:none;touch-action:none;font-weight:600}
+    #remoteGrip:active{cursor:grabbing}
+    #remoteGrip::before{content:"";width:10px;height:16px;background:radial-gradient(circle,#e1c389 1.3px,transparent 1.6px) 0 0/5px 5px}
+    #remotePanel .remote-head button{display:grid;place-items:center;width:36px;height:36px;border-radius:50%}
+    #remotePanel .remote-head button:hover{background:#ffffff15}
+    #remotePanel svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #remoteFold[aria-expanded=true] .fold-plus{display:none}
+    #remoteBody{padding:0 16px 8px}
+    #remotePanel #meditationButton{width:100%;justify-content:center;gap:9px;min-height:46px;border-radius:11px;color:#13372c;background:#efd59f;font-size:15px;font-weight:700}
+    #remotePanel #meditationButton[data-active=true]{background:#fff6e5}
+    #meditationButton:enabled:hover{filter:brightness(1.07)}
+    #meditationButton:disabled{opacity:.65;cursor:default}
+    .remote-line{gap:12px;min-height:44px;font-size:13px}
+    .remote-volume{margin:5px 0}
+    #meditationVolume{flex:1;min-width:0;height:28px;margin:0;cursor:pointer;accent-color:#e6c88f}
+    #meditationLevel{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+    .remote-auto{border-top:1px solid #fffaf026;justify-content:space-between;cursor:pointer}
+    #meditationAuto{appearance:none;width:38px;height:22px;border-radius:16px;background:#ffffff38;padding:3px;margin:0;cursor:pointer}
+    #meditationAuto::before{content:"";display:block;border-radius:50%;width:16px;height:16px;background:#fffaf0}
+    #meditationAuto:checked{background:#e6c88f}
+    #meditationAuto:checked::before{transform:translateX(16px);background:#14392d}
+    #meditationMessage{margin:8px 0;font-size:13px;color:#ffe1b5}
+    @media(max-width:1220px){#remotePanel{right:12px;top:min(100px,15dvh);bottom:auto}}
+    @media(max-width:760px){.top .audience-tools{flex-wrap:wrap}}
+    .meditation-source{display:flex;gap:12px;align-items:center;margin:12px 0 16px}
+    #meditationFileName{overflow-wrap:anywhere;margin:0}
+    #meditationChoose{flex:none;padding:0 15px;min-height:40px;color:var(--pine);background:transparent;border:1px solid #183b3066;border-radius:10px;font:inherit;font-size:13px;font-weight:600}
+    #meditationChoose:hover{background:#183b300d}
+    @media(max-width:760px){.top .date{display:none}.top{flex-wrap:wrap;gap:10px}.audience-tools button{font-size:12px;padding:0 10px}#audienceStatus{order:3;width:100%;text-align:left}}
   </style>
 </head>
 <body>
   <div id="snowBackdrop" class="snow-field" aria-hidden="true" hidden></div>
   <main class="wrap">
-    <header class="top"><button id="brandButton" class="brand" type="button" aria-label="THE CHRISTMAS ROOM" aria-haspopup="dialog" title="관리자 옵션 · 빠르게 세 번 연속 클릭">✦ THE CHRISTMAS ROOM</button><div id="roomDate" class="date">12월 24일 · EVE PLAYLIST</div></header>
+    <header class="top"><button id="brandButton" class="brand" type="button" aria-label="THE CHRISTMAS ROOM" aria-haspopup="dialog" title="관리자 옵션 · 빠르게 세 번 연속 클릭">✦ THE CHRISTMAS ROOM</button><div id="roomDate" class="date">12월 24일 · EVE PLAYLIST</div>
+      <span id="audienceStatus" role="status" hidden></span>
+      <div class="audience-tools">
+        <button id="audienceButton" type="button" title="관객용 창 열기 · 새 창에서 더블클릭하면 전체화면">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3M8 21h8"/></svg>
+          <span id="audienceLabel">관객 화면 열기</span>
+        </button>
+        <button id="audienceClose" type="button" aria-label="관객 화면 닫기" title="관객 화면 닫기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <button id="remoteToggle" type="button" aria-controls="remotePanel" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>리모컨
+        </button>
+      </div>
+    </header>
     <div class="layout">
       <section id="playlistPanel" class="playlist-panel" aria-label="음악 플레이리스트">
         <div class="intro"><p id="roomEyebrow" class="eyebrow">Merry Christmas</p><h1>PLAYLIST</h1><p id="roomDescription" class="description">우리에게 오신 예수님을 찬양하며, 성탄의 기쁨을 함께 나눠요.</p></div>
@@ -185,6 +247,30 @@
     </div>
     <footer class="foot"><span id="roomFooter">THE CHRISTMAS ROOM · MUSIC FOR A WARMER NIGHT</span></footer>
   </main>
+  <aside id="remotePanel" aria-labelledby="remoteGrip" hidden>
+    <div class="remote-head">
+      <span id="remoteGrip" title="끌어서 이동">진행 리모컨</span>
+      <button id="remoteFold" type="button" aria-controls="remoteBody" aria-expanded="true" aria-label="리모컨 접기">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/><path class="fold-plus" d="M10 4v12"/></svg>
+      </button>
+      <button id="remoteClose" type="button" aria-label="리모컨 닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
+    </div>
+    <div id="remoteBody">
+      <button type="button" id="meditationButton">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c9 0 9 12 18 12M3 18c9 0 9-12 18-12m-3-3 3 3-3 3"/></svg>
+        <span id="meditationAction">묵상음악 전환</span>
+      </button>
+      <p id="meditationMessage" role="status" hidden></p>
+      <div class="remote-line remote-volume">
+        <label for="meditationVolume">음량</label>
+        <input id="meditationVolume" type="range" aria-label="묵상 음량" min="0" max="100" value="40">
+        <output id="meditationLevel" for="meditationVolume">40%</output>
+      </div>
+      <label class="remote-line remote-auto" title="지정한 곡이 끝나기 5초 전에 묵상음악으로 전환합니다.">
+        지정곡 자동 전환<input id="meditationAuto" type="checkbox" role="switch" checked>
+      </label>
+    </div>
+  </aside>
   <style>
     .syncnote-tools{padding:16px;border:1px solid #20352d26;border-radius:14px;margin-bottom:12px;background:#183b3005}
     .syncnote-tools-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:14px}
@@ -227,6 +313,20 @@
       </fieldset>
       <p id="playbackStorageStatus" class="theme-storage-status" role="status" hidden></p>
     </section>
+    <section id="meditationSettings" hidden>
+      <h3 class="admin-section-title">묵상음악</h3>
+      <p class="theme-hint">행사 기본 음원이 없을 때 사용할 파일을 이 브라우저에 저장합니다.</p>
+      <div class="meditation-source">
+        <input type="file" id="meditationFile" accept="audio/*" hidden>
+        <button type="button" id="meditationChoose" aria-describedby="meditationFileName">묵상 음원 등록</button>
+        <p id="meditationFileName" class="theme-hint" role="status"></p>
+      </div>
+    </section>
+    <h3 class="admin-section-title"><label for="audienceSize">관객 화면 가사 크기</label></h3>
+    <div class="audience-size">
+      <input id="audienceSize" type="range" min="70" max="130" step="5" value="100">
+      <output id="audienceSizeValue" for="audienceSize">100%</output>
+    </div>
     <h3 class="admin-section-title">서체</h3>
     <fieldset class="font-options" aria-label="라디오 서체">
       <label class="font-option"><input type="radio" name="radioFont" value="pretendard" checked><span class="font-option-name">프리텐다드</span><span id="fontAvailability-pretendard" class="font-availability"></span><p id="fontPreview-pretendard" class="font-preview" hidden></p></label>
@@ -311,6 +411,7 @@
   </style>
   <script src="./playlist-data.js"></script>
   <script src="./browser-lyrics.js"></script>
+  <script src="./meditation.js"></script>
   <script id="playlistOrderController">
     (()=>{
       const storageKey=(window.radioStorageKey?.('christmas-radio-playlist-order-v1')||'christmas-radio-playlist-order-v1');
@@ -505,6 +606,7 @@
       let activeTrack=0,lyricRequest=0,cues=[],interludes=[],lyricsState='loading',seeking=false,stopped=false,mediaError=false,playbackTouched=false;
       let durationSeconds=tracks[0]?.duration||0;
       const currentTrack=()=>tracks[activeTrack];
+      const meditation=window.createMeditation?.(audio,window.RadioCatalog?.settings);
       function renderCatalogState(){
         const empty=!tracks.length;
         ['playButton','stopButton','previousTrack','nextTrack','seek','lyricLeadTrack','lyricLeadValue','lyricLeadSave','lyricLeadReset','lyricLeadIncrease','lyricLeadDecrease'].forEach(id=>$(id).disabled=empty);
@@ -645,6 +747,7 @@
         lyricFrame=window.requestAnimationFrame(()=>{
           lyricFrame=null;
           if(audio.paused||seeking||document.hidden)return;
+          meditation?.checkTime();
           renderAt(playbackTime());startLyricFrames();
         });
       }
@@ -768,6 +871,7 @@
       function selectTrack(index,autoplay=true){
         if(!Number.isInteger(index)||!tracks[index])return;
         audio.pause();activeTrack=index;const request=++lyricRequest,track=currentTrack();
+        meditation?.select(track.videoId);
         cues=[];interludes=[];lyricsState='loading';seeking=false;stopped=false;mediaError=false;
         durationSeconds=track.duration;seek.max=String(durationSeconds);$('duration').textContent=format(durationSeconds);
         renderPlaylistPosition();
@@ -784,21 +888,22 @@
       audio.addEventListener('loadedmetadata',()=>{
         if(Number.isFinite(audio.duration)&&audio.duration>0){durationSeconds=audio.duration;seek.max=String(durationSeconds);$('duration').textContent=format(durationSeconds);renderAt(seeking?Number(seek.value):playbackTime())}
       });
-      audio.addEventListener('play',()=>{stopped=false;transportState('playing');startLyricFrames()});
+      audio.addEventListener('play',()=>{meditation?.resume();stopped=false;transportState('playing');startLyricFrames()});
       audio.addEventListener('pause',()=>{stopLyricFrames();transportState(stopped?'stopped':'paused')});
-      audio.addEventListener('timeupdate',()=>{if(!seeking)renderAt(playbackTime())});
+      audio.addEventListener('timeupdate',()=>{if(!seeking){meditation?.checkTime();renderAt(playbackTime())}});
       audio.addEventListener('ended',()=>{
         stopLyricFrames();
-        if(playbackMode==='all'&&selectAdjacentTrack(1,false))return;
+        if(!meditation?.handleEnd()&&playbackMode==='all'&&selectAdjacentTrack(1,false))return;
         transportState('ended');renderAt(playbackTime());
       });
       audio.addEventListener('error',()=>{
         stopLyricFrames();
         mediaError=true;transportState('paused');showStatus('음원을 불러오지 못했습니다. 라디오 서버와 audio 폴더를 확인해 주세요.');
       });
-      $('playButton').addEventListener('click',()=>{if(audio.paused)playCurrent();else audio.pause()});
+      function pausePlayback(){meditation?.reset();audio.pause()}
+      $('playButton').addEventListener('click',()=>{if(audio.paused){meditation?.reset();playCurrent()}else pausePlayback()});
       $('stopButton').addEventListener('click',()=>{
-        playbackTouched=true;stopped=true;seeking=false;cancelLyricMotion();audio.pause();audio.currentTime=0;renderAt(0);transportState('stopped');
+        playbackTouched=true;stopped=true;seeking=false;cancelLyricMotion();pausePlayback();audio.currentTime=0;renderAt(0);transportState('stopped');
       });
       $('previousTrack').addEventListener('click',()=>selectAdjacentTrack(-1));
       $('nextTrack').addEventListener('click',()=>selectAdjacentTrack(1));
@@ -868,7 +973,7 @@
         window.RadioLyrics.remove(track);
         if(currentTrack()===track)await loadLyrics(track,++lyricRequest,snapshot.sourceText);
         return {...snapshot,hasOverride:false,lrcText:window.RadioLyrics.withInterludes(snapshot.sourceText,track.interludes,track.duration)};
-      },pause(){audio.pause()},current(){return currentTrack()?{videoId:currentTrack().videoId,title:currentTrack().title}:null}};
+      },pause:pausePlayback,current(){return currentTrack()?{videoId:currentTrack().videoId,title:currentTrack().title}:null}};
       window.addEventListener('storage',event=>{
         const track=currentTrack();
         if(track&&(event.key===null||event.key===window.RadioLyrics.keyFor(track)))loadLyrics(track,++lyricRequest);
@@ -981,178 +1086,8 @@
   <script src="./web-lyric-editor.js"></script>
   <script src="./syncnote.js"></script>
   <script src="./font-settings.js"></script>
-  <script id="snowController">
-    (()=>{
-      const root=document.documentElement;
-      const control=document.getElementById('snowEnabled');
-      const label=document.getElementById('snowLabel');
-      const hint=document.getElementById('snowPreferenceHint');
-      const intensityControl=document.getElementById('snowIntensity');
-      const intensityLabel=document.getElementById('snowIntensityLabel');
-      const blizzardControl=document.getElementById('snowBlizzard');
-      const layers=[document.getElementById('snowBackdrop')];
-      const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-      const compact=window.matchMedia('(max-width: 600px)');
-      const storageKey=(window.radioStorageKey?.('christmas-radio-snow')||'christmas-radio-snow');
-      const intensityStorageKey=storageKey+'-intensity';
-      const blizzardStorageKey=storageKey+'-blizzard';
-      const levels=[
-        {name:'아주 약하게',amount:.35,speed:1.3,mobile:12},
-        {name:'약하게',amount:.9,speed:1.05,mobile:26,size:1.1,drift:1.1,flutter:.08},
-        {name:'보통',amount:1.6,speed:.8,mobile:46,size:1.25,drift:1.25,flutter:.16},
-        {name:'강하게',amount:2.5,speed:.6,mobile:68,size:1.45,drift:1.45,flutter:.23},
-        {name:'아주 강하게',amount:3.4,speed:.45,mobile:92,size:1.6,drift:1.6,flutter:.3}
-      ];
-      const blizzardLevel={amount:10.2,speed:.33,mobile:240,size:1.9,drift:0,wind:.18};
-      let enabled=window.RadioCatalog?.settings?.snow??true,intensity=3,blizzard=false,builtIntensity=0,builtBlizzard=null,builtCompact=null;
-      let surfaces=[],sprite=null,frameId=null,lastFrame=null,nextFrame=0,running=false;
-      try{const saved=localStorage.getItem(storageKey);if(saved!==null)enabled=saved!=='off'}catch{}
-      try{
-        const saved=Number(localStorage.getItem(intensityStorageKey)),savedBlizzard=localStorage.getItem(blizzardStorageKey);
-        if(Number.isInteger(saved)&&saved>=1&&saved<=levels.length)intensity=saved;
-        blizzard=savedBlizzard===null?saved===6:savedBlizzard==='on';
-        if(saved===6){localStorage.setItem(intensityStorageKey,String(intensity));localStorage.setItem(blizzardStorageKey,blizzard?'on':'off')}
-      }catch{}
-      function buildSnow(){
-        if(!sprite){
-          sprite=document.createElement('canvas');sprite.width=sprite.height=32;
-          const context=sprite.getContext('2d');
-          if(!context){sprite=null;return}
-          // Rasterize the soft edge once, instead of filtering every moving flake.
-          const glow=context.createRadialGradient(16,16,0,16,16,16);
-          glow.addColorStop(0,'#fff');glow.addColorStop(.55,'#ffffffe6');glow.addColorStop(1,'#ffffff00');
-          context.fillStyle=glow;context.fillRect(0,0,32,32);
-          surfaces=layers.map(layer=>{
-            const canvas=document.createElement('canvas');canvas.className='snow-canvas';
-            layer.replaceChildren(canvas);
-            return {layer,canvas,context:canvas.getContext('2d'),width:0,height:0,particles:[]};
-          });
-        }
-        const level=blizzard?blizzardLevel:levels[intensity-1];
-        surfaces.forEach(surface=>{
-          const count=compact.matches?level.mobile*2:Math.round(170*level.amount);
-          surface.particles=[];
-          for(let i=0;i<count;i++){
-            const depth=Math.random();
-            surface.particles.push({x:(i+.15+Math.random()*.7)/count,y:Math.random(),size:(1.7+depth*4.3)*(level.size??1),
-              aspect:.75+Math.random()*.3,alpha:.25+depth*.4,drift:(8+depth*10+Math.random()*8)*(level.drift??1),
-              flutter:level.flutter??0,flutterPhase:Math.random()*Math.PI*2,flutterSpeed:1+Math.random()*1.2,
-              windResponse:.6+depth*.8,
-              phase:Math.random()*Math.PI*2,sway:Math.PI/(6+Math.random()*6),duration:(44-depth*23+Math.random()*6)*level.speed});
-          }
-        });
-        builtIntensity=intensity;builtBlizzard=blizzard;builtCompact=compact.matches;
-      }
-      function resizeSnow(){
-        for(const surface of surfaces){
-          const width=surface.layer.clientWidth,height=surface.layer.clientHeight;
-          if(!width||!height||!surface.context)continue;
-          // Bound bitmap cost on large screens without limiting the particle density.
-          const ratio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1500000/(width*height)));
-          const pixelsWide=Math.max(1,Math.round(width*ratio)),pixelsHigh=Math.max(1,Math.round(height*ratio));
-          if(surface.canvas.width!==pixelsWide||surface.canvas.height!==pixelsHigh){
-            surface.canvas.width=pixelsWide;surface.canvas.height=pixelsHigh;
-            surface.context.setTransform(pixelsWide/width,0,0,pixelsHigh/height,0,0);
-          }
-          surface.width=width;surface.height=height;
-        }
-      }
-      function drawSnow(delta){
-        for(const surface of surfaces){
-          const {context,width,height,particles}=surface;
-          if(!context||!width||!height)continue;
-          context.clearRect(0,0,width,height);
-          for(const particle of particles){
-            if(blizzard){
-              // A steady rightward wind carries every flake diagonally down and out of view.
-              particle.x+=delta*blizzardLevel.wind*particle.windResponse;
-              particle.y+=delta/particle.duration;
-              // Recycle only beyond the visible edge; never wrap a flake across the screen.
-              const margin=particle.size+particle.drift*(1+particle.flutter)+16;
-              if(particle.y*height>height+margin){
-                particle.x=Math.random();particle.y=-margin/height;
-              }else if(particle.x*width>width+margin){
-                particle.x=-margin/width;
-                particle.y=Math.random();
-              }
-            }else{
-              particle.y=(particle.y+delta/particle.duration)%1;
-              particle.phase=(particle.phase+delta*particle.sway)%(Math.PI*2);
-              if(particle.flutter)particle.flutterPhase=(particle.flutterPhase+delta*particle.flutterSpeed)%(Math.PI*2);
-            }
-            const sway=blizzard?0:Math.sin(particle.phase)+Math.sin(particle.flutterPhase)*particle.flutter;
-            const x=particle.x*width+sway*particle.drift,y=particle.y*(height+16)-8;
-            context.globalAlpha=particle.alpha;
-            context.drawImage(sprite,x,y,particle.size,particle.size*particle.aspect);
-          }
-        }
-      }
-      function animate(time){
-        frameId=null;
-        if(!running)return;
-        if(lastFrame===null||time>=nextFrame-.5){
-          const delta=lastFrame===null?0:Math.min((time-lastFrame)/1000,.05);
-          const interval=1000/60;
-          nextFrame=lastFrame===null?time+interval:nextFrame+Math.max(1,Math.floor((time-nextFrame)/interval)+1)*interval;
-          lastFrame=time;drawSnow(delta);
-        }
-        frameId=window.requestAnimationFrame(animate);
-      }
-      function updateAnimation(visible){
-        running=visible&&!document.hidden&&surfaces.some(surface=>surface.context);
-        if(running&&frameId===null){lastFrame=null;frameId=window.requestAnimationFrame(animate)}
-        if(!running&&frameId!==null){window.cancelAnimationFrame(frameId);frameId=null;lastFrame=null}
-      }
-      function render(){
-        const christmas=!root.dataset.atmosphere||root.dataset.atmosphere==='christmas';
-        const visible=christmas&&enabled&&!reducedMotion.matches;
-        layers.forEach(layer=>{layer.hidden=!visible});
-        if(visible){
-          if(builtIntensity!==intensity||builtBlizzard!==blizzard||builtCompact!==compact.matches)buildSnow();
-          resizeSnow();drawSnow(0);
-        }
-        updateAnimation(visible);
-        control.disabled=reducedMotion.matches;
-        control.checked=visible;
-        hint.textContent=reducedMotion.matches?'기기의 동작 줄이기 설정에 따라 꺼져 있어요.':'변경하면 바로 적용되고 저장돼요.';
-        label.textContent=visible?'켬':'끔';
-        blizzardControl.disabled=!visible;
-        blizzardControl.checked=blizzard;
-        intensityControl.disabled=!visible||blizzard;
-        intensityControl.value=String(intensity);
-        intensityLabel.textContent=`${intensity}단계 · ${levels[intensity-1].name}`;
-        intensityControl.setAttribute('aria-valuetext',intensityLabel.textContent);
-        root.dataset.snowPaused=String(document.hidden||!visible);
-      }
-      control.addEventListener('change',()=>{
-        enabled=control.checked;
-        try{localStorage.setItem(storageKey,enabled?'on':'off')}catch{}
-        render();
-      });
-      intensityControl.addEventListener('input',()=>{
-        const value=Number(intensityControl.value);
-        if(intensityControl.disabled||!Number.isInteger(value)||value<1||value>levels.length){render();return}
-        intensity=value;
-        try{localStorage.setItem(intensityStorageKey,String(intensity))}catch{}
-        render();
-      });
-      blizzardControl.addEventListener('change',()=>{
-        if(blizzardControl.disabled){render();return}
-        blizzard=blizzardControl.checked;
-        try{localStorage.setItem(blizzardStorageKey,blizzard?'on':'off')}catch{}
-        render();
-      });
-      reducedMotion.addEventListener('change',render);
-      compact.addEventListener('change',render);
-      if(typeof ResizeObserver!=='undefined'){
-        const observer=new ResizeObserver(()=>{if(running){resizeSnow();drawSnow(0)}});
-        layers.forEach(layer=>observer.observe(layer));
-      }else{window.addEventListener('resize',render)}
-      document.addEventListener('radio-theme-change',render);
-      document.addEventListener('visibilitychange',render);
-      render();
-    })();
-  </script>
+  <script src="./snow.js"></script>
+  <script src="./audience.js"></script>
   <script id="fullscreenController">
     (()=>{
       const root=document.documentElement;

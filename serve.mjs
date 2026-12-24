@@ -6,9 +6,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSongLibrary } from './song-library-server.mjs';
 import { createSyncnoteBridge } from './syncnote-server.mjs';
+import { createAudienceBridge } from './audience-server.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const baseFiles = new Map([
+  ['/audience.html', ['audience.html', 'text/html; charset=utf-8']],
+  ['/audience.js', ['audience.js', 'text/javascript; charset=utf-8']],
+  ['/meditation.js', ['meditation.js', 'text/javascript; charset=utf-8']],
+  ['/snow.js', ['snow.js', 'text/javascript; charset=utf-8']],
   ['/browser-lyrics.js', ['browser-lyrics.js', 'text/javascript; charset=utf-8']],
   ['/web-lyric-editor.js', ['web-lyric-editor.js', 'text/javascript; charset=utf-8']],
   ['/web-lyric-editor.css', ['web-lyric-editor.css', 'text/css; charset=utf-8']],
@@ -142,8 +147,10 @@ export function createRadioServer(directory=root,{handleRequest,songDirectory,sy
   for(const [route,value] of event.files)files.set(route,value);
   const songLibrary=songDirectory?createSongLibrary(resolve(songDirectory)):null;
   const syncnote=songDirectory?createSyncnoteBridge(directory,resolve(songDirectory),{...syncnoteOptions,eventAssets}):null;
+  const audience=songDirectory?createAudienceBridge():null;
   const server=createServer(async (request, response) => {
   if (handleRequest?.(request, response)) return;
+  if(audience&&await audience(request,response))return;
   if(syncnote&&await syncnote(request,response))return;
   const libraryResult=songLibrary?await songLibrary(request,response):false;
   if(libraryResult===true)return;
@@ -222,7 +229,9 @@ export function createRadioServer(directory=root,{handleRequest,songDirectory,sy
     response.end('Unable to read the local radio file');
   }
   });
-  server.on('close',()=>syncnote?.close());
+  const close=server.close;
+  server.close=function(...args){audience?.close();return close.apply(this,args)};
+  server.on('close',()=>{audience?.close();syncnote?.close()});
   return server;
 }
 

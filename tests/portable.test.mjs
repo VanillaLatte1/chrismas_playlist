@@ -23,6 +23,7 @@ async function fixture(t) {
   await copyFile(new URL('../serve.mjs', import.meta.url), join(root, 'serve.mjs'));
   await copyFile(new URL('../song-library-server.mjs', import.meta.url), join(root, 'song-library-server.mjs'));
   await copyFile(new URL('../syncnote-server.mjs', import.meta.url), join(root, 'syncnote-server.mjs'));
+  await copyFile(new URL('../audience-server.mjs', import.meta.url), join(root, 'audience-server.mjs'));
   await copyFile(new URL('../portable/server.mjs', import.meta.url), join(root, 'server.mjs'));
   await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'christmas-room-portable' }));
   await mkdir(join(root,'audio'));

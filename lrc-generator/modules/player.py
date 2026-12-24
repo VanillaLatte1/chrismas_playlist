@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from collections.abc import Callable
 from pathlib import Path
 
 import streamlit as st
@@ -62,7 +63,9 @@ def playback_audio_path(result: dict, library: Path | None = None) -> Path | Non
 
 def render_sync_player(result: dict, *, offset_ms: int, key: str,
                        record_id: str = "loaded", saved_token: str | None = None,
-                       draft_token: str | None = None, save_error: str | None = None) -> dict | None:
+                       draft_token: str | None = None, save_error: str | None = None,
+                       save_response: dict | None = None,
+                       on_save: Callable[[dict], None] | None = None) -> dict | None:
     try:
         audio_path = playback_audio_path(result)
         if audio_path is None:
@@ -71,12 +74,18 @@ def render_sync_player(result: dict, *, offset_ms: int, key: str,
         lines = player_lyrics(result, offset_ms)
         info = audio_path.stat()
         audio_uri = _audio_data_uri(str(audio_path), info.st_size, info.st_mtime_ns)
+
+        def save_changed():
+            payload = st.session_state.get(key, {}).get("save")
+            if payload is not None and on_save is not None:
+                on_save(payload)
+
         response = _player(data={"audio": audio_uri, "lines": lines,
                                 "duration": result.get("duration"),
                                 "token": draft_token or review_token(result, offset_ms),
                                 "record_id": record_id, "saved_token": saved_token,
-                                "save_error": save_error},
-                           key=key, height="content", on_save_change=lambda: None)
+                                "save_error": save_error, "save_response": save_response},
+                           key=key, height="content", on_save_change=save_changed)
         return response.save
     except (ValueError, OSError) as exc:
         st.error(f"가사 플레이어를 준비할 수 없습니다: {exc}")

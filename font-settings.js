@@ -14,6 +14,13 @@
       {file:'./fonts/busan-dandi/BusanDandiGothic-Bold.ttf',weight:'600 900'}]},
   ];
   const $=id=>document.getElementById(id),dialog=$('fontDialog'),brand=$('brandButton');
+  if(!dialog){
+    // The audience window loads only the faces used by its active theme.
+    for(const font of fonts)for(const {file,weight} of font.faces||[]){
+      document.fonts.add(new FontFace(font.family,'url("'+file+'") format("truetype")',{weight}));
+    }
+    return;
+  }
   const inputs=[...dialog.querySelectorAll('input[name="radioFont"]')];
   const available=new Map([['pretendard',true]]),loading=new Map();
   const storageKey=window.radioStorageKey?.('christmas-radio-font')||'christmas-radio-font';

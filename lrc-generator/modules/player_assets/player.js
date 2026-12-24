@@ -103,15 +103,43 @@ export function tapShortcut(event, enabled) {
   return null;
 }
 
-export default function ({ data, parentElement, setTriggerValue }) {
+// Streamlit calls the renderer again for data updates; cleanup runs on unmount.
+// Keep the DOM, audio, listeners and unsaved edits in one controller per root.
+const players = new WeakMap();
+let requestSequence = 0;
+
+export default function (args) {
+  const root = args.parentElement.querySelector(".sync-player");
+  let player = players.get(root);
+  if (player && player.recordId !== args.data.record_id) {
+    player.destroy();
+    players.delete(root);
+    player = null;
+  }
+  if (player) player.receive(args.data, args.setTriggerValue);
+  else {
+    player = createPlayer(args);
+    players.set(root, player);
+  }
+  return () => {
+    if (players.get(root) !== player) return;
+    player.destroy();
+    players.delete(root);
+  };
+}
+
+function createPlayer({ data, parentElement, setTriggerValue }) {
   const root = parentElement.querySelector(".sync-player");
   const get = (selector) => root.querySelector(selector);
   const audio = get("audio"), list = get(".lyric-list");
-  const allLines = data.lines;
+  let allLines = data.lines;
   let timed = allLines.filter(line => line.start !== null);
   let draft = new TapDraft(allLines, data.duration);
+  let tapPanelVisible = Boolean(draft.pending.length);
   let tapMode = false, sending = false, resumeTime = null;
   let editing = null, restoredEdit = null, savedLine = null;
+  let pendingRequest = null, destroyed = false;
+  const retiredTokens = new Set();
   const storageKey = `lrc-tap:${data.record_id}`;
   const toggle = get(".toggle"), previous = get(".previous"), next = get(".next");
   const replay = get(".replay"), follow = get(".follow"), error = get(".player-error");
@@ -159,38 +187,69 @@ export default function ({ data, parentElement, setTriggerValue }) {
   list.replaceChildren();
   const buttons = new Map();
   const editButtons = new Map(), items = new Map();
-  for (const line of allLines) {
-    const item = document.createElement("div"), main = document.createElement("div");
-    item.className = "lyric-item"; main.className = "lyric-item-main";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lyric-row";
-    button.dataset.line = String(line.line);
-    button.disabled = Boolean(line.excluded) && line.start === null;
-    button.setAttribute("aria-label", `${line.line}행 ${line.timestamp} ${line.text}`);
-    for (const [className, text] of [["row-number", line.line], ["row-time", line.timestamp], ["row-text", line.text]]) {
-      const span = document.createElement("span");
-      span.className = className;
-      span.textContent = String(text); // Lyrics are data, never HTML.
-      button.appendChild(span);
+  function syncRows() {
+    const numbers = new Set(allLines.map(line => line.line));
+    for (const [number, item] of items) {
+      if (numbers.has(number)) continue;
+      item.remove(); items.delete(number); buttons.delete(number); editButtons.delete(number);
     }
-    listen(button, "click", () => {
-      if (line.start === null && !line.excluded) {
-        if (editing) return;
-        tapMode = true;
-        draft.select(line.line);
-        refreshDraft();
-        seekTarget();
-      } else jump(line.start);
+    for (const line of allLines) {
+      if (items.has(line.line)) {
+        const button = buttons.get(line.line);
+        button.disabled = Boolean(line.excluded) && line.start === null;
+        button.querySelector(".row-text").textContent = line.text;
+        editButtons.get(line.line).setAttribute("aria-label", `${line.line}행 ${line.text} 수정`);
+        continue;
+      }
+      const item = document.createElement("div"), main = document.createElement("div");
+      item.className = "lyric-item"; main.className = "lyric-item-main";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lyric-row";
+      button.dataset.line = String(line.line);
+      button.disabled = Boolean(line.excluded) && line.start === null;
+      button.setAttribute("aria-label", `${line.line}행 ${line.timestamp} ${line.text}`);
+      for (const [className, text] of [["row-number", line.line], ["row-time", line.timestamp], ["row-text", line.text]]) {
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = String(text); // Lyrics are data, never HTML.
+        button.appendChild(span);
+      }
+      listen(button, "click", () => {
+        const currentLine = allLines.find(row => row.line === line.line);
+        if (currentLine.start === null && !currentLine.excluded) {
+          if (editing || sending) return;
+          tapMode = true;
+          draft.select(line.line);
+          refreshDraft();
+          seekTarget();
+        } else jump(currentLine.start);
+      });
+      buttons.set(line.line, button);
+      const edit = document.createElement("button");
+      edit.type = "button"; edit.className = "line-edit"; edit.textContent = "수정";
+      edit.setAttribute("aria-label", `${line.line}행 ${line.text} 수정`);
+      edit.setAttribute("aria-expanded", "false");
+      listen(edit, "click", () => openInlineEditor(allLines.find(row => row.line === line.line)));
+      editButtons.set(line.line, edit); items.set(line.line, item);
+      main.append(button, edit); item.appendChild(main); list.appendChild(item);
+    }
+    // Existing rows stay attached on timestamp-only saves, including their focus.
+    allLines.forEach((line, index) => {
+      const item = items.get(line.line);
+      if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
     });
-    buttons.set(line.line, button);
-    const edit = document.createElement("button");
-    edit.type = "button"; edit.className = "line-edit"; edit.textContent = "수정";
-    edit.setAttribute("aria-label", `${line.line}행 ${line.text} 수정`);
-    edit.setAttribute("aria-expanded", "false");
-    listen(edit, "click", () => openInlineEditor(line));
-    editButtons.set(line.line, edit); items.set(line.line, item);
-    main.append(button, edit); item.appendChild(main); list.appendChild(item);
+  }
+  syncRows();
+
+  function submit(request) {
+    stash();
+    pendingRequest = { ...request, request_id: globalThis.crypto?.randomUUID?.()
+      ?? `${Date.now()}-${++requestSequence}` };
+    sending = true;
+    refreshDraft(true);
+    try { setTriggerValue("save", pendingRequest); }
+    catch (err) { pendingRequest = null; sending = false; refreshDraft(true); throw err; }
   }
 
   function openInlineEditor(line, restoredValue) {
@@ -217,6 +276,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     current.type = cancel.type = "button"; save.type = "submit";
     current.textContent = "현재 재생 시간"; save.textContent = "저장"; cancel.textContent = "취소"; save.className = "primary";
     actions.append(current, save, cancel);
+    editing.controls = [input, current, save, cancel]; editing.save = save;
     listen(current, "click", () => { input.value = clockText(Math.round(audio.currentTime * 100) / 100); status.textContent = ""; stash(); });
     listen(cancel, "click", () => closeInlineEditor());
     listen(input, "input", () => { status.textContent = ""; stash(); });
@@ -225,12 +285,9 @@ export default function ({ data, parentElement, setTriggerValue }) {
       event.preventDefault(); if (sending) return;
       try {
         const request = lineEditRequest(allLines, line.line, input.value, data.duration, data.token);
-        audio.pause(); stash(); sending = true; refreshDraft();
-        for (const control of [input, current, save, cancel]) control.disabled = true;
-        save.textContent = "저장 중…";
-        setTriggerValue("save", request);
+        submit(request);
       } catch (err) {
-        sending = false; refreshDraft();
+        sending = false; refreshDraft(true);
         for (const control of [input, current, save, cancel]) control.disabled = false;
         save.textContent = "저장"; status.textContent = err.message;
       }
@@ -268,7 +325,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     showInList(items.get(Number(button.dataset.line)));
   }
 
-  function update() {
+  function update(allowScroll = true) {
     const index = activeIndex(timed, audio.currentTime);
     get(".clock").textContent = `${clockText(audio.currentTime)} / ${clockText(audio.duration)}`;
     toggle.textContent = audio.paused ? "재생" : "일시정지";
@@ -297,7 +354,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
       if (line && !audio.ended) {
         const button = buttons.get(line.line);
         button.setAttribute("aria-current", "true");
-        if (!tapMode) keepVisible(button);
+        if (!tapMode && allowScroll) keepVisible(button);
       }
       lastIndex = index;
       lastEnded = audio.ended;
@@ -324,20 +381,28 @@ export default function ({ data, parentElement, setTriggerValue }) {
     void play();
   }
 
-  function refreshDraft() {
+  function refreshDraft(preserveScroll = false) {
     timed = draft.timeline();
     root.dataset.recording = String(tapMode);
-    get(".tap-mode").textContent = tapMode ? "기록 모드 끝내기" : "일괄 기록 시작";
-    get(".tap-panel").hidden = !draft.pending.length;
+    tapPanelVisible ||= Boolean(draft.pending.length);
+    get(".tap-mode").textContent = !draft.pending.length && tapPanelVisible ? "일괄 기록 완료" : tapMode ? "기록 모드 끝내기" : "일괄 기록 시작";
+    // Finishing the last pending row must not collapse the panel above the list.
+    get(".tap-panel").hidden = !tapPanelVisible;
     get(".tap-mode").disabled = !draft.pending.length || sending || Boolean(editing);
     for (const button of editButtons.values()) button.disabled = sending;
+    if (editing) {
+      for (const control of editing.controls) control.disabled = sending;
+      editing.save.textContent = sending ? "저장 중…" : "저장";
+    }
     get(".tap-record").disabled = !tapMode || !draft.target() || sending;
     get(".tap-undo").disabled = !draft.history.length || sending;
     get(".tap-seek").disabled = !tapMode || !draft.target() || sending;
     get(".tap-skip").disabled = !tapMode || !draft.target() || sending;
     get(".tap-save").disabled = !draft.entries.size || sending;
     get(".tap-save").textContent = sending ? "저장 중…" : `기록 ${draft.entries.size}줄 일괄 저장`;
-    get(".tap-progress").textContent = `이번 기록 ${draft.entries.size}줄 · 남은 미확정 ${draft.pending.length - draft.entries.size}줄`;
+    get(".tap-progress").textContent = !draft.pending.length && tapPanelVisible
+      ? "미확정 가사 기록을 모두 저장했습니다."
+      : `이번 기록 ${draft.entries.size}줄 · 남은 미확정 ${draft.pending.length - draft.entries.size}줄`;
     get(".line-count").textContent = `전체 ${allLines.length}줄 · 저장된 확정 ${allLines.filter(line => line.start !== null).length}줄 · 미저장 ${draft.entries.size}줄`;
     for (const line of allLines) {
       const button = buttons.get(line.line), time = draft.entries.get(line.line);
@@ -347,8 +412,8 @@ export default function ({ data, parentElement, setTriggerValue }) {
       button.setAttribute("aria-label", `${line.line}행 ${time === undefined ? line.timestamp : clockText(time) + " 미저장"} ${line.text}`);
     }
     lastIndex = -2;
-    update();
-    if (tapMode) keepVisible(buttons.get(draft.selected));
+    update(!preserveScroll);
+    if (tapMode && !preserveScroll) keepVisible(buttons.get(draft.selected));
   }
   function seekTarget() {
     const target = draft.target();
@@ -400,10 +465,8 @@ export default function ({ data, parentElement, setTriggerValue }) {
   });
   listen(get(".tap-save"), "click", () => {
     if (!draft.entries.size || sending) return;
-    audio.pause(); stash(); sending = true;
-    refreshDraft();
-    try { setTriggerValue("save", draft.batch(data.token)); }
-    catch { sending = false; refreshDraft(); tell("저장 요청에 실패했습니다. 기록을 보관 중이니 다시 저장하세요.", true); }
+    try { submit(draft.batch(data.token)); }
+    catch { tell("저장 요청에 실패했습니다. 기록을 보관 중이니 다시 저장하세요.", true); }
   });
   listen(root, "keydown", event => {
     const action = tapShortcut(event, tapMode && !sending);
@@ -445,10 +508,58 @@ export default function ({ data, parentElement, setTriggerValue }) {
   }
   if (savedLine) showInList(items.get(savedLine));
   if (!audio.paused) tick();
-  return () => {
+  function receive(nextData, nextTrigger) {
+    setTriggerValue = nextTrigger;
+    const response = nextData.save_response;
+    const acknowledged = pendingRequest && response?.request_id === pendingRequest.request_id;
+    if (pendingRequest && !acknowledged) return;
+    if (!acknowledged && retiredTokens.has(nextData.token)) return;
+    if (acknowledged && !response.ok) {
+      pendingRequest = null; sending = false;
+      refreshDraft(true);
+      const text = response.error || "저장하지 못했습니다. 입력을 확인하고 다시 저장하세요.";
+      if (editing) editing.status.textContent = text;
+      else tell(text, true);
+      return;
+    }
+    if (!acknowledged && nextData.token === data.token) return;
+    const scrollTop = list.scrollTop;
+    const editedLine = acknowledged ? pendingRequest.line : null;
+    const savedEdit = editing && editedLine === editing.line.line
+      ? nextData.lines.find(line => line.line === editedLine) : null;
+    const hadDraft = draft.entries.size || Boolean(editing);
+    pendingRequest = null; sending = false;
+    if (savedEdit) {
+      // Keep the form's height and focus in place, even at the bottom of the list.
+      editing.line = savedEdit;
+      editing.initial = savedEdit.timestamp;
+      editing.input.value = savedEdit.timestamp;
+      editing.status.textContent = "저장했습니다.";
+    } else if (editing) {
+      editButtons.get(editing.line.line)?.setAttribute("aria-expanded", "false");
+      editing.form.remove(); editing = null;
+    }
+    if (nextData.token !== data.token) retiredTokens.add(data.token);
+    data = nextData; allLines = data.lines;
+    draft = new TapDraft(allLines, data.duration);
+    tapMode = tapMode && Boolean(draft.pending.length);
+    syncRows();
+    refreshDraft(true);
+    list.scrollTop = scrollTop;
+    if (acknowledged) {
+      tell(editedLine ? `${editedLine}행 수정을 저장했습니다.` : "기록을 저장했습니다. 라디오에서 곡을 다시 선택하면 반영됩니다.");
+    } else if (hadDraft) {
+      tell("저장된 가사가 바뀌어 이전 임시 기록을 적용하지 않았습니다.", true);
+    }
+    stash();
+  }
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
     stash();
     cancelAnimationFrame(animation);
     controller.abort();
     audio.pause();
-  };
+  }
+  return { recordId: data.record_id, receive, destroy };
 }

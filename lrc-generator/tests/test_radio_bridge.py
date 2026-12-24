@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from modules import radio_bridge as bridge
 from modules.common import file_hash, read_json
 from modules.lrc_writer import write_outputs
-from modules import radio_bridge as bridge
 
 
 @pytest.fixture
@@ -107,6 +107,26 @@ def test_source_changed_during_copy_does_not_replace_published_metadata(song, mo
         bridge.publish(root, "test-song", context, require_complete=True)
     assert not bridge.linked(root, "test-song")
     assert not (Path(context["library"]) / context["id"] / "song.json").exists()
+
+
+def test_deleted_all_lyrics_snapshot_can_be_imported_and_edited_again(song):
+    from modules.lrc_writer import apply_lyric_text_edit
+
+    root, result, context = song
+    bridge.publish(root, "test-song", context, require_complete=True)
+    cleared = apply_lyric_text_edit(result, "")
+    write_outputs(cleared, root / "output", "test-song")
+    bridge.publish(root, "test-song")
+    folder = Path(context["library"]) / context["id"]
+    meta = read_json(folder / "song.json")
+    assert meta["reviewStatus"]["total"] == 0
+    context.update(recordId="test-song", resultPath=str(folder / meta["reviewFile"]),
+                   audioPath=str(folder / meta["audioFile"]))
+    moved = root / "empty-reimport"
+    assert bridge.import_record(moved, context) == "test-song"
+    saved = read_json(moved / "output/test-song.json")
+    assert saved["lines"] == []
+    assert apply_lyric_text_edit(saved, "다시 넣은 가사")["lines"][0]["start"] is None
 
 
 def test_request_uses_local_nonce_not_query_paths(song):

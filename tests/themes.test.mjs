@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const themeScript=html.match(/<script id="themeController">([\s\S]*?)<\/script>/)[1];
-const snowScript=html.match(/<script id="snowController">([\s\S]*?)<\/script>/)[1];
+const snowScript=await readFile(new URL('../snow.js',import.meta.url),'utf8');
 const tabScript=await readFile(new URL('../admin-tabs.js',import.meta.url),'utf8');
 
 function harness({storage=new Map(),blocked=false,compact=false,random=Math.random,recordSnow=false}={}){

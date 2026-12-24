@@ -34,6 +34,7 @@ def test_radio_analysis_review_publish_and_edit_flow(tmp_path, monkeypatch, pend
     app.text_input(key="source_url_1").set_value("https://www.youtube.com/watch?v=test")
     app.text_area(key="lyrics_text_1").set_value("첫 가사\n다음 가사")
     app.button(key="analyze").click().run(timeout=20)
+    finish_analysis(app)
     assert not app.exception
     assert app.button(key="publish_radio").disabled == pending
     assert not (tmp_path / "library" / identifier / "song.json").exists()
@@ -41,7 +42,7 @@ def test_radio_analysis_review_publish_and_edit_flow(tmp_path, monkeypatch, pend
         return
     app.button(key="publish_radio").click().run(timeout=20)
     assert not app.exception
-    assert not app.error
+    assert not app.error, [error.value for error in app.error]
     meta_path = tmp_path / "library" / identifier / "song.json"
     published = json.loads(meta_path.read_text(encoding="utf-8"))
     assert "[00:02.00]첫 가사" in published["lrcText"]
@@ -61,7 +62,7 @@ def test_app_initial_render_does_not_start_models():
     assert not app.exception
     assert not app.title
     assert app.sidebar.button(key="new_song").label == "새 노래 추가"
-    assert [tab.label for tab in app.tabs] == ["음원 및 가사 입력", "가사 싱크 검토", "전체 가사·곡 정보 편집"]
+    assert [tab.label for tab in app.tabs] == ["음원 및 가사 입력", "가사 싱크 검토", "전체 가사·곡 정보 편집", "음원 추출"]
     assert not any(b.label in {"환경 진단", "임시 분석 파일 정리", "저장 결과 불러오기"} for b in app.button)
     assert not any(item.label == "저장한 분석 결과" for item in app.selectbox)
     assert app.text_input(key="source_url_0").value == ""
@@ -79,6 +80,7 @@ def test_analysis_error_is_visible(monkeypatch):
     app.text_input(key="source_url_0").set_value("https://www.youtube.com/watch?v=test")
     app.text_area(key="lyrics_text_0").set_value("테스트 가사")
     app.button(key="analyze").click().run(timeout=20)
+    finish_analysis(app)
     assert not app.exception
     assert any("테스트 음원 추출 실패" in error.value for error in app.error)
 
@@ -99,6 +101,7 @@ def test_result_review_saves_valid_offset_and_preserves_files_after_invalid_offs
     app.text_input(key="source_url_0").set_value("https://www.youtube.com/watch?v=test")
     app.text_area(key="lyrics_text_0").set_value("우리 노래\n다음 가사")
     app.button(key="analyze").click().run(timeout=20)
+    finish_analysis(app)
     assert not app.exception
     assert any("다음 가사" in w.value for w in app.warning)
     next(item for item in app.number_input if item.label.startswith("전체 offset")).set_value(200)
@@ -121,6 +124,21 @@ def test_result_review_saves_valid_offset_and_preserves_files_after_invalid_offs
     assert not app.get("toast")
 
 
+def player_callback_stub(queue):
+    """Exercise the real callback-before-render flow without browser JavaScript."""
+    def mount(*args, **kwargs):
+        import streamlit as st
+
+        st.session_state["test_player_key"] = kwargs["key"]
+        st.session_state["test_player_response"] = kwargs.get("save_response")
+
+        def submit():
+            kwargs["on_save"](queue.pop(0))
+
+        st.button("플레이어 저장 테스트", key="test_player_save", on_click=submit)
+    return mount
+
+
 @pytest.mark.parametrize("older_session", [False, True])
 def test_tap_batch_saves_once_and_refreshes_counts_without_running_models(tmp_path, monkeypatch, older_session):
     import json
@@ -138,13 +156,14 @@ def test_tap_batch_saves_once_and_refreshes_counts_without_running_models(tmp_pa
     monkeypatch.setattr("config.ROOT", tmp_path)
     issued_token = "previous-token-version" if older_session else review_token(result)
     batches = [{"token": issued_token, "entries": [{"line": 2, "time": 20.5}]}]
-    monkeypatch.setattr("modules.player.render_sync_player", lambda *a, **kw: batches.pop(0) if batches else None)
+    monkeypatch.setattr("modules.player.render_sync_player", player_callback_stub(batches))
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"))
     app.session_state["result"] = result
     app.session_state["run_id"] = "tap-test"
     app.session_state["offset_ms"] = 0
     app.session_state["disk_review_token"] = issued_token
     app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception
     assert not app.error
     assert "[00:20.50]두 번째 줄" in (tmp_path / "output/tap-test.lrc").read_text(encoding="utf-8")
@@ -152,6 +171,8 @@ def test_tap_batch_saves_once_and_refreshes_counts_without_running_models(tmp_pa
     assert saved["review_summary"]["confirmed"] == 2
     assert app.session_state["result"]["lines"][1]["accepted"]
     assert app.session_state["tap_saved_token"] == issued_token
+    assert app.session_state["test_player_key"] == "player_tap-test"
+    assert app.session_state["test_player_response"]["ok"]
 
 
 def test_tap_save_rejects_concurrent_disk_edit_and_preserves_user_draft(tmp_path, monkeypatch):
@@ -171,12 +192,13 @@ def test_tap_save_rejects_concurrent_disk_edit_and_preserves_user_draft(tmp_path
     before = [p.read_bytes() for p in paths]
     monkeypatch.setattr("config.ROOT", tmp_path)
     batches = [{"token": review_token(result), "entries": [{"line": 2, "time": 20}]}]
-    monkeypatch.setattr("modules.player.render_sync_player", lambda *a, **kw: batches.pop(0) if batches else None)
+    monkeypatch.setattr("modules.player.render_sync_player", player_callback_stub(batches))
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"))
     app.session_state["result"] = result
     app.session_state["run_id"] = "tap-test"
     app.session_state["disk_review_token"] = review_token(result)
     app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception
     assert any("다른 화면에서" in error.value for error in app.error)
     assert [p.read_bytes() for p in paths] == before
@@ -197,7 +219,7 @@ def loaded_final_fixture(tmp_path, monkeypatch):
     write_outputs(result, tmp_path / "output/archive", "old")
     monkeypatch.setattr("config.ROOT", tmp_path)
     changes = []
-    monkeypatch.setattr("modules.player.render_sync_player", lambda *a, **kw: changes.pop(0) if changes else None)
+    monkeypatch.setattr("modules.player.render_sync_player", player_callback_stub(changes))
     def no_analysis(*args, **kwargs):
         raise AssertionError("Editing saved results must not run models")
     monkeypatch.setattr("modules.pipeline.run_pipeline", no_analysis)
@@ -217,7 +239,7 @@ def test_loaded_final_can_edit_confirmed_last_line_in_place_and_reload(tmp_path,
     from modules.lrc_writer import review_token
     app, original, paths, changes = loaded_final_fixture(tmp_path, monkeypatch)
     changes.append({"kind": "line_edit", "line": 24, "time": 157.25, "token": review_token(original)})
-    app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception and not app.error
     saved = json.loads(paths[1].read_text(encoding="utf-8"))
     assert saved["lines"][:-1] == json.loads((tmp_path / "output/archive/old.json").read_text(encoding="utf-8"))["lines"][:-1]
@@ -238,9 +260,46 @@ def test_single_line_invalid_time_preserves_saved_final(tmp_path, monkeypatch, v
     app, original, paths, changes = loaded_final_fixture(tmp_path, monkeypatch)
     before = [p.read_bytes() for p in paths]
     changes.append({"kind": "line_edit", "line": 24, "time": value, "token": review_token(original)})
-    app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception and app.error
     assert [p.read_bytes() for p in paths] == before
+
+
+def test_player_ack_is_idempotent_and_allows_retry_without_changing_key(tmp_path, monkeypatch):
+    import json
+
+    app, _, paths, changes = loaded_final_fixture(tmp_path, monkeypatch)
+    key = app.session_state["test_player_key"]
+    token = app.session_state["disk_review_token"]
+    invalid = {"request_id": "bad-time", "kind": "line_edit", "line": 24,
+               "time": 200, "token": token}
+    changes.append(invalid)
+    before = [path.read_bytes() for path in paths]
+    app.button(key="test_player_save").click().run(timeout=20)
+    assert not app.exception
+    assert app.session_state["player_save_response"]["request_id"] == "bad-time"
+    assert not app.session_state["player_save_response"]["ok"]
+    assert app.session_state["disk_review_token"] == token
+    assert [path.read_bytes() for path in paths] == before
+
+    request = {**invalid, "request_id": "retry-time", "time": 157.25}
+    changes.append(request)
+    app.button(key="test_player_save").click().run(timeout=20)
+    assert not app.exception and not app.error
+    assert app.session_state["player_save_response"] == {"request_id": "retry-time", "ok": True}
+    after = [path.read_bytes() for path in paths]
+    assert json.loads(after[1])["lines"][-1]["start"] == 157.25
+    revision = app.session_state["review_revision"]
+
+    changes.append(request)
+    app.button(key="test_player_save").click().run(timeout=20)
+    assert not app.exception and not app.error
+    assert [path.read_bytes() for path in paths] == after
+    assert app.session_state["review_revision"] == revision
+    assert app.session_state["test_player_key"] == key
+
+    app.button(key="saved_result_final").click().run(timeout=20)
+    assert "player_save_response" not in app.session_state
 
 
 @pytest.mark.parametrize("action", ["changed", "changed_text", "archived"])
@@ -259,7 +318,7 @@ def test_single_line_edit_rejects_changed_or_archived_result(tmp_path, monkeypat
             p.rename(tmp_path / "output/archive" / p.name)
     before = {p: p.read_bytes() for p in (tmp_path / "output").glob("*.*")}
     changes.append({"kind": "line_edit", "line": 24, "time": 157.25, "token": token})
-    app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception and app.error
     assert {p: p.read_bytes() for p in (tmp_path / "output").glob("*.*")} == before
 
@@ -316,9 +375,10 @@ def test_processing_toast_is_once_per_song_and_save_toast_does_not_repeat(tmp_pa
         app.run(timeout=20)
         assert not app.exception and not app.get("toast")
     changes.append({"kind": "line_edit", "line": 24, "time": 157.25, "token": review_token(original)})
-    app.run(timeout=20)
+    app.button(key="test_player_save").click().run(timeout=20)
     assert not app.exception and not app.error
-    assert [toast.value for toast in app.get("toast")] == ["수정한 가사를 저장했습니다."]
+    assert app.session_state["player_save_response"]["ok"]
+    assert not app.get("toast")
     assert not app.success
     app.run(timeout=20)
     assert not app.get("toast")
@@ -337,8 +397,9 @@ def test_new_song_clears_draft_and_adds_separate_result_preserving_saved_song(tm
     app, original, paths, _ = loaded_final_fixture(tmp_path, monkeypatch)
     before = [path.read_bytes() for path in paths]
     loaded_lines = copy.deepcopy(app.session_state["result"]["lines"])
-    app.text_input(key="source_url_0").set_value("https://www.youtube.com/watch?v=old-draft")
-    app.text_area(key="lyrics_text_0").set_value("입력 중이던 가사")
+    revision = app.session_state["input_revision"]
+    app.text_input(key=f"source_url_{revision}").set_value("https://www.youtube.com/watch?v=old-draft")
+    app.text_area(key=f"lyrics_text_{revision}").set_value("입력 중이던 가사")
     # Form changes are only sent when submitted. Seed the model preference
     # retained from a prior analysis, then verify that new-song reset keeps it.
     app.session_state["analysis_model"] = "small"
@@ -351,8 +412,9 @@ def test_new_song_clears_draft_and_adds_separate_result_preserving_saved_song(tm
     assert "result" not in app.session_state
     assert "run_id" not in app.session_state
     assert "disk_review_token" not in app.session_state
-    assert app.text_input(key="source_url_1").value == ""
-    assert app.text_area(key="lyrics_text_1").value == ""
+    revision = app.session_state["input_revision"]
+    assert app.text_input(key=f"source_url_{revision}").value == ""
+    assert app.text_area(key=f"lyrics_text_{revision}").value == ""
     assert next(item for item in app.selectbox if item.label == "Whisper 모델").value == "small"
     assert set(old_upload_ids).isdisjoint(item.proto.id for item in app.get("file_uploader"))
     assert [path.read_bytes() for path in paths] == before
@@ -361,9 +423,10 @@ def test_new_song_clears_draft_and_adds_separate_result_preserving_saved_song(tm
     assert not app.exception
     assert app.session_state["result"]["lines"] == loaded_lines
     app.button(key="new_song").click().run(timeout=20)
-    assert app.session_state["input_revision"] == 2
-    assert app.text_input(key="source_url_2").value == ""
-    assert app.text_area(key="lyrics_text_2").value == ""
+    assert app.session_state["input_revision"] > revision
+    revision = app.session_state["input_revision"]
+    assert app.text_input(key=f"source_url_{revision}").value == ""
+    assert app.text_area(key=f"lyrics_text_{revision}").value == ""
 
     next_result = copy.deepcopy(original)
     next_result["metadata"]["title"] = "새로운 노래"
@@ -372,9 +435,10 @@ def test_new_song_clears_draft_and_adds_separate_result_preserving_saved_song(tm
         calls.append((source, lyrics, settings.model))
         return next_result
     monkeypatch.setattr("modules.pipeline.run_pipeline", analyze)
-    app.text_input(key="source_url_2").set_value("https://www.youtube.com/watch?v=new-song")
-    app.text_area(key="lyrics_text_2").set_value("새로운 가사")
+    app.text_input(key=f"source_url_{revision}").set_value("https://www.youtube.com/watch?v=new-song")
+    app.text_area(key=f"lyrics_text_{revision}").set_value("새로운 가사")
     app.button(key="analyze").click().run(timeout=20)
+    finish_analysis(app)
     assert not app.exception and not app.error
     assert calls == [("https://www.youtube.com/watch?v=new-song", "새로운 가사", "small")]
     new_id = app.session_state["run_id"]
@@ -414,3 +478,11 @@ def test_full_editor_saves_text_and_preserves_files_on_invalid_input(tmp_path, m
     assert not app.exception and app.error
     assert [p.read_bytes() for p in paths] == before
     assert app.session_state["result"]["lines"][0]["text"] == "수정한 첫 가사"
+
+
+def finish_analysis(app):
+    """Wait for the fake background pipeline, then collect its result in the UI."""
+    job = app.session_state["analysis_job"] if "analysis_job" in app.session_state else None
+    if job is not None:
+        assert job.done.wait(5)
+        app.run(timeout=20)

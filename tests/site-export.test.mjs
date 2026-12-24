@@ -27,6 +27,32 @@ test('empty public export and event export expose only playback assets',async t=
 test('export fails on missing assets, unresolved LFS audio and existing output directories',async t=>{
  const h=await fixture(t);await writeFile(join(h.assets,'audio/sample-0.wav'),'version https://git-lfs.github.com/spec/v1\n');await assert.rejects(exportRadioSite(h.output,{source:h.source,eventAssets:h.assets}),/git lfs pull/);await assert.rejects(exportRadioSite(h.output,{source:h.source,eventAssets:h.assets}),{code:'EEXIST'});await rm(join(h.assets,'sample-0.lrc'));assert.throws(()=>loadCatalog(h.assets),/ENOENT/);
 });
+test('bundled meditation audio is exported without a playlist or lyrics entry',async t=>{
+ const h=await fixture(t),path=join(h.assets,'event.json');
+ for(const bad of ['./sample-0.lrc','./audio/missing.wav','../secret.wav','https://example.com/audio.wav']){
+   h.manifest.settings.meditationAudio=bad;
+   await writeFile(path,JSON.stringify(h.manifest));
+   assert.throws(()=>loadCatalog(h.assets));
+ }
+ await writeFile(join(h.assets,'audio/meditation.wav'),'RIFF0000WAVEfixture');
+ h.manifest.settings.meditationAudio='./audio/meditation.wav';
+ await writeFile(path,JSON.stringify(h.manifest));
+ await exportRadioSite(h.output,{source:h.source,eventAssets:h.assets});
+ assert.equal(await readFile(join(h.output,'audio/meditation.wav'),'utf8'),'RIFF0000WAVEfixture');
+ assert.match(await readFile(join(h.output,'playlist-data.js'),'utf8'),/meditation\.wav/);
+ assert.equal(loadCatalog(h.assets).catalog.tracks.length,1);
+});
+test('meditation targets must reference distinct event tracks',async t=>{
+ const h=await fixture(t);
+ for(const targets of ['sample-0',['unknown'],['sample-0','sample-0']]){
+   h.manifest.settings.meditationTrackIds=targets;
+   await writeFile(join(h.assets,'event.json'),JSON.stringify(h.manifest));
+   assert.throws(()=>loadCatalog(h.assets),/meditation/);
+ }
+ h.manifest.settings.meditationTrackIds=['sample-0'];
+ await writeFile(join(h.assets,'event.json'),JSON.stringify(h.manifest));
+ assert.deepEqual(loadCatalog(h.assets).catalog.settings.meditationTrackIds,['sample-0']);
+});
 test('manifest validation rejects traversal, duplicate IDs, bad order and invalid lead',async t=>{
  const h=await fixture(t);for(const change of [m=>m.tracks[0].audio='../secret.wav',m=>m.tracks.push(m.tracks[0]),m=>m.settings.playlistOrder=['missing'],m=>m.tracks[0].lyricLeadSeconds=9]){const m=structuredClone(h.manifest);change(m);await writeFile(join(h.assets,'event.json'),JSON.stringify(m));assert.throws(()=>loadCatalog(h.assets));}
  assert.doesNotMatch(catalogScript({tracks:[{title:'</script><script>alert(1)</script>'}]}),/<\/script>/);

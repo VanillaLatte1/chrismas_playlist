@@ -7,6 +7,7 @@ import math
 import re
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from modules.common import atomic_text, read_json, write_json
@@ -84,6 +85,242 @@ def write_outputs(result: dict, output_dir: Path, name: str, offset_ms: int = 0)
     return lrc_path, json_path
 
 
+def _review_counts(result: dict) -> dict:
+    rows = result["lines"]
+    confirmed = sum(bool(row.get("accepted")) for row in rows)
+    excluded = sum(not row.get("accepted") and bool(row.get("reviewed_exclusion"))
+                   for row in rows)
+    pending = len(rows) - confirmed - excluded
+    return {"status": "incomplete" if pending else "completed", "total": len(rows),
+            "confirmed": confirmed, "pending": pending, "excluded": excluded}
+
+
+def _lyric_text_lines(lyrics: str) -> list[str]:
+    if (not isinstance(lyrics, str)
+            or any((ord(char) < 32 and char not in "\r\n") or ord(char) == 127
+                   for char in lyrics)):
+        raise ValueError("가사를 줄바꿈으로 구분해 입력하세요. 제어 문자는 사용할 수 없습니다.")
+    return [line.strip() for line in lyrics.lstrip("\ufeff").splitlines() if line.strip()]
+
+
+def _lyric_row_numbers(result: dict) -> list[int]:
+    if not isinstance(result, dict) or not isinstance(result.get("lines"), list):
+        raise ValueError("저장된 가사 행을 불러올 수 없습니다.")
+    numbers = [row.get("line") if isinstance(row, dict) else None for row in result["lines"]]
+    if (any(type(number) is not int or number <= 0 for number in numbers)
+            or len(set(numbers)) != len(numbers)):
+        raise ValueError("저장된 가사 행 번호가 올바르지 않습니다.")
+    return numbers
+
+
+def plan_lyric_additions(result: dict, lyrics: str) -> list[dict]:
+    """Find additions while retaining every original row as an ordered subsequence.
+
+    Compare stripped nonblank lines, but never rewrite existing row text. Equal
+    repeated phrases are matched left to right to the earliest available input
+    occurrence; text alone cannot distinguish an insertion before an identical
+    original from one after it. Groups use original line IDs, not list indices.
+    """
+    texts = _lyric_text_lines(lyrics)
+    _lyric_row_numbers(result)
+    groups, cursor, after_line = [], 0, 0
+    for row in result["lines"]:
+        original = row.get("text")
+        if not isinstance(original, str) or not original.strip():
+            raise ValueError("저장된 가사 내용을 불러올 수 없습니다.")
+        start = cursor
+        while cursor < len(texts) and texts[cursor] != original.strip():
+            cursor += 1
+        if cursor == len(texts):
+            raise ValueError("기존 가사의 내용과 순서를 유지하고 새 가사만 추가하세요.")
+        if cursor > start:
+            groups.append({"after_line": after_line, "lyrics": "\n".join(texts[start:cursor])})
+        cursor += 1
+        after_line = row["line"]
+    if cursor < len(texts):
+        groups.append({"after_line": after_line, "lyrics": "\n".join(texts[cursor:])})
+    return groups
+
+
+def apply_lyric_additions(result: dict, lyrics: str, offset_ms: int = 0) -> dict:
+    """Validate the entire edited lyric text, then apply all additions atomically."""
+    groups = plan_lyric_additions(result, lyrics)
+    if not groups:
+        raise ValueError("새로 추가된 가사가 없습니다.")
+    positions = {row["line"]: index for index, row in enumerate(result["lines"])}
+    reviewed = result
+    # Later insertions do not move earlier anchors. Resolve each anchor through
+    # its original position because insert_lyrics renumbers even nonsequential IDs.
+    for group in reversed(groups):
+        after_line = group["after_line"]
+        current_line = reviewed["lines"][positions[after_line]]["line"] if after_line else 0
+        reviewed = insert_lyrics(reviewed, group["lyrics"], current_line, offset_ms)
+    return reviewed
+
+
+def _saved_lyric_texts(result: dict) -> list[str]:
+    _lyric_row_numbers(result)
+    texts = []
+    for row in result["lines"]:
+        text = row.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text.splitlines()) != 1:
+            raise ValueError("저장된 가사 내용을 불러올 수 없습니다.")
+        texts.append(text.strip())
+    return texts
+
+
+def lyric_text_changed(result: dict, lyrics: str) -> bool:
+    """Ignore blank separators and surrounding whitespace when detecting edits."""
+    return _saved_lyric_texts(result) != _lyric_text_lines(lyrics)
+
+
+def _record_text_edit(row: dict, text: str, now: str) -> None:
+    if text != row["text"]:
+        row.setdefault("review_result_before_user", copy.deepcopy(row))
+        row.setdefault("original_text", row["text"])
+        row.setdefault("text_edit_history", []).append({
+            "before": row["text"], "after": text, "recorded_at": now,
+        })
+        row["text"] = text
+
+
+def _pending_lyric_row(text: str, line: int, now: str) -> dict:
+    return {
+        "line": line, "text": text, "start": None, "candidate_start": None,
+        "end": None, "confidence": 0.0, "status": "review", "issues": ["manual_addition"],
+        "matched_text": "", "word_indices": [], "timing_source": None, "accepted": False,
+        "review_evidence": {"method": "user_lyric_insertion", "recorded_at": now,
+                            "analysis_performed": False, "direct_listening_performed": False,
+                            "note": "User supplied text only; no timing inferred or audio reviewed."},
+    }
+
+
+def _remap_lyric_review(reviewed: dict, previous: dict, mapping: dict, now: str) -> None:
+    summary = {**_review_counts(reviewed), "updated_at": now,
+               "basis": "Current row counts after user lyric editing; "
+                        "no new analysis or direct listening performed."}
+    for key in ("user_tap_confirmed_lines", "user_listening_confirmed_lines"):
+        if key in previous:
+            summary[key] = [mapping[number] for number in previous[key] if number in mapping]
+    reviewed["review_summary"] = summary
+    if isinstance(reviewed.get("user_tap_review"), dict):
+        taps = reviewed["user_tap_review"]
+        if "lines" in taps:
+            taps["lines"] = [mapping[number] for number in taps["lines"] if number in mapping]
+
+
+def _clear_final_label(reviewed: dict) -> None:
+    if isinstance(reviewed.get("saved_result"), dict):
+        saved = reviewed["saved_result"]
+        if saved.get("label") == "최종본":
+            saved.pop("label")
+        if saved.get("status") in {"completed", "final"}:
+            saved.pop("status")
+
+
+def apply_lyric_text_edit(result: dict, lyrics: str, offset_ms: int = 0) -> dict:
+    """Apply an ordered text diff without inferring any new timing.
+
+    Exact matching blocks anchor existing rows (SequenceMatcher, autojunk off).
+    Each replacement block pairs old/new rows in order, retaining their timing
+    and review decisions; surplus new rows are pending and surplus old rows are
+    archived. Repeated identical lines use deterministic earliest-block ties,
+    since text alone cannot identify which occurrence a user intended to edit.
+    """
+    originals, texts = _saved_lyric_texts(result), _lyric_text_lines(lyrics)
+    if originals == texts:
+        raise ValueError("변경된 가사가 없습니다.")
+    reviewed = copy.deepcopy(result)
+    old_rows = reviewed["lines"]
+    rows, mapping, deleted, added = [], {}, [], []
+    now = datetime.now(timezone.utc).isoformat()
+    for operation, old_start, old_end, new_start, new_end in SequenceMatcher(
+            None, originals, texts, autojunk=False).get_opcodes():
+        old_block, new_block = old_rows[old_start:old_end], texts[new_start:new_end]
+        paired = min(len(old_block), len(new_block))
+        for row, text in zip(old_block[:paired], new_block[:paired]):
+            if operation != "equal":
+                _record_text_edit(row, text, now)
+            number = len(rows) + 1
+            mapping[row["line"]] = number
+            row["line"] = number
+            rows.append(row)
+        deleted.extend(copy.deepcopy(old_block[paired:]))
+        for text in new_block[paired:]:
+            number = len(rows) + 1
+            rows.append(_pending_lyric_row(text, number, now))
+            added.append(number)
+    reviewed["lines"] = rows
+    history = {
+        "recorded_at": now, "method": "user_lyric_text_edit",
+        "line_mapping": [{"before": row["line"], "after": mapping.get(row["line"])}
+                         for row in result["lines"]],
+        "deleted_rows": deleted, "inserted_lines": added,
+        "previous_insertion_count": len(result.get("lyric_insertion_history", [])),
+        "previous_text_edit_count": len(result.get("lyric_text_edit_history", [])),
+        "historical_evidence_scope": "Unchanged evidence retains its earlier line numbers. "
+                                     "Apply insertion and text-edit mappings in recorded order; "
+                                     "a null destination identifies a deleted row.",
+        "analysis_performed": False, "direct_listening_performed": False,
+    }
+    for key in ("review_summary", "saved_result", "user_tap_review"):
+        if key in result:
+            history[f"previous_{key}"] = copy.deepcopy(result[key])
+    reviewed.setdefault("lyric_text_edit_history", []).append(history)
+    _remap_lyric_review(reviewed, result.get("review_summary", {}), mapping, now)
+    if reviewed["review_summary"]["pending"] or not rows:
+        _clear_final_label(reviewed)
+    return prepare_export(reviewed, offset_ms)[1]
+
+
+def insert_lyrics(result: dict, lyrics: str, after_line: int, offset_ms: int = 0) -> dict:
+    """Insert untimed lyrics after an existing line ID (0 means before all rows).
+
+    Blank separators are ignored, but repeated phrases remain separate rows.
+    Pass the loaded export offset, as with the other review APIs. Historical ASR,
+    review evidence and nested row snapshots retain their original numbering;
+    the ordered insertion history maps each pre-insertion revision to the next.
+    Only current summary/tap references are remapped. No analysis is performed.
+    """
+    texts = _lyric_text_lines(lyrics)
+    if not texts:
+        raise ValueError("추가할 가사를 한 줄 이상 입력하세요.")
+    numbers = _lyric_row_numbers(result)
+    if type(after_line) is not int or (after_line != 0 and after_line not in numbers):
+        raise ValueError("가사를 추가할 위치를 다시 선택하세요.")
+    index = 0 if after_line == 0 else numbers.index(after_line) + 1
+    reviewed = copy.deepcopy(result)
+    now = datetime.now(timezone.utc).isoformat()
+    additions = [_pending_lyric_row(text, index + i + 1, now) for i, text in enumerate(texts)]
+    mapping = {number: i + 1 + (len(additions) if i >= index else 0)
+               for i, number in enumerate(numbers)}
+    history = {
+        "recorded_at": now, "after_line": after_line,
+        "line_mapping": [{"before": number, "after": mapping[number]} for number in numbers],
+        "inserted_lines": [row["line"] for row in additions],
+        "previous_text_edit_count": len(result.get("lyric_text_edit_history", [])),
+        "historical_evidence_scope": "Unchanged evidence retains its pre-insertion line numbers. "
+                                     "Apply insertion and text-edit mappings in recorded order "
+                                     "to locate current rows.",
+        "analysis_performed": False, "direct_listening_performed": False,
+    }
+    for key in ("review_summary", "saved_result", "user_tap_review"):
+        if key in result:
+            history[f"previous_{key}"] = copy.deepcopy(result[key])
+    reviewed.setdefault("lyric_insertion_history", []).append(history)
+    reviewed["lines"][index:index] = additions
+    for number, row in enumerate(reviewed["lines"], 1):
+        row["line"] = number
+
+    # Historical prose may claim completion or refer to old row numbers. Keep it
+    # in the history above, rather than presenting it as the current review.
+    _remap_lyric_review(reviewed, result.get("review_summary", {}), mapping, now)
+    _clear_final_label(reviewed)
+    # Recompute derived export fields, preserve the offset, and validate the
+    # complete existing timeline before callers can write either output file.
+    return prepare_export(reviewed, offset_ms)[1]
+
+
 def apply_review(result: dict, edits: list[dict]) -> dict:
     """Apply lyric and timing edits while retaining original analysis evidence."""
     reviewed = copy.deepcopy(result)
@@ -97,14 +334,7 @@ def apply_review(result: dict, edits: list[dict]) -> dict:
                 or text.splitlines() != [text]
                 or any(ord(char) < 32 or ord(char) == 127 for char in text)):
             raise ValueError(f"{original['line']}행: 가사는 빈칸이나 줄바꿈 없이 한 줄로 입력하세요.")
-        if text != original["text"]:
-            original.setdefault("review_result_before_user", copy.deepcopy(original))
-            original.setdefault("original_text", original["text"])
-            original.setdefault("text_edit_history", []).append({
-                "before": original["text"], "after": text,
-                "recorded_at": datetime.now(timezone.utc).isoformat(),
-            })
-            original["text"] = text
+        _record_text_edit(original, text, datetime.now(timezone.utc).isoformat())
         value = edit.get("start")
         if value is not None:
             value = float(value)
@@ -126,6 +356,8 @@ def apply_review(result: dict, edits: list[dict]) -> dict:
             if value is not None and original.get("end") is not None and value >= original["end"]:
                 original["review_evidence"]["discarded_original_end"] = original["end"]
                 original["end"] = None
+    if reviewed.get("lyric_insertion_history") or reviewed.get("lyric_text_edit_history"):
+        reviewed["review_summary"].update(_review_counts(reviewed))
     return reviewed
 
 
@@ -139,6 +371,9 @@ def review_token(result: dict, offset_ms: int = 0) -> str:
                    ("line", "text", "start", "accepted", "reviewed_exclusion")}
                   for row in result["lines"]],
     }
+    if result.get("lyric_text_edit_history"):
+        # Editing text back to its former value must not revive an old tap draft.
+        snapshot["lyric_text_revision"] = len(result["lyric_text_edit_history"])
     return hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True,
                                      allow_nan=False).encode("utf-8")).hexdigest()
 
@@ -146,7 +381,7 @@ def review_token(result: dict, offset_ms: int = 0) -> str:
 def assert_saved_review_current(path: Path, loaded: dict, offset_ms: int = 0) -> None:
     """Do not overwrite newer edits or recreate a result moved out of the library."""
     current = read_json(path)
-    if not isinstance(current, dict) or not current.get("lines"):
+    if not isinstance(current, dict) or not isinstance(current.get("lines"), list):
         raise ValueError("저장 결과가 이동되었거나 없습니다. 목록에서 최종본을 다시 불러오세요.")
     current_offset = int(current.get("export", {}).get("offset_ms", 0))
     if review_token(current, current_offset) != review_token(loaded, offset_ms):
